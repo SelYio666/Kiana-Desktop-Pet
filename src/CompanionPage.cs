@@ -74,22 +74,24 @@ partial class Pet {
                 if(!pet.chatBubbles && !pet.breakShowing)pet.DismissBubble();
             };
             Info("摸头、打招呼和醒来时显示一句话。安静模式暂停自动陪伴。",451);
-            var back=ActionButton("‹  桌宠设置",26,505,130);
+            var back=ActionButton("‹  桌宠设置",26,505,108);
+            var daily=ActionButton("日常陪伴",142,505,106);
+            daily.Click+=delegate{ShowDaily();};
             back.Click+=delegate{ShowCompanion(false);};
-            var preview=ActionButton("预览提醒",185,505,130);
+            var preview=ActionButton("预览提醒",256,505,106);
             preview.Click+=delegate{
                 if(!pet.Visible){
                     countdown.Text="桌宠已隐藏，先从托盘恢复显示。";return;
                 }
                 pet.Say(RestLines[0],6,true);
             };
-            finish=ActionButton("完成",356,505,118);
+            finish=ActionButton("完成",370,505,104);
             finish.BackColor=Accent;finish.ForeColor=Color.White;
             finish.Click+=delegate{Close();};
             CreateJournal();
         }
         public void ShowCompanion(bool enabled){
-            matchPage.Visible=journal.Visible=reactionPage.Visible=false;
+            dailyPage.Visible=matchPage.Visible=journal.Visible=reactionPage.Visible=false;
             Surface.Visible=!enabled;
             companionPage.Visible=enabled;
             if(enabled)companionPage.BringToFront();

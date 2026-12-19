@@ -50,7 +50,7 @@ function Write-AnimationResource {
 
 Add-Type -AssemblyName System.Drawing
 $resources = @()
-foreach ($name in 'poses','full','desk','q-reactions','full-reactions','desk-reactions','q-guess','full-guess','desk-guess') {
+foreach ($name in 'poses','full','desk','q-reactions','full-reactions','desk-reactions','q-guess','full-guess','desk-guess','q-daily','full-daily','desk-daily') {
     $resources += "/resource:$PSScriptRoot\assets\$name.png,$name"
 }
 $icon = Join-Path $PSScriptRoot 'assets\Kiana.ico'

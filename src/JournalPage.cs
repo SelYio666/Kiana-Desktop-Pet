@@ -66,7 +66,7 @@ partial class Pet {
             journalFinish.Click+=delegate{Close();};
         }
         public void ShowJournal(){
-            matchPage.Visible=reactionPage.Visible=companionPage.Visible=Surface.Visible=false;
+            dailyPage.Visible=matchPage.Visible=reactionPage.Visible=companionPage.Visible=Surface.Visible=false;
             journal.Visible=true;journal.BringToFront();
             AcceptButton=CancelButton=journalFinish;
             UpdateJournal();
@@ -81,7 +81,8 @@ partial class Pet {
                 statusLabel.Text="琪亚娜   /   "+pet.MoodText;
                 int emotion=pet.bonding && pet.Now<pet.moodEnd?pet.mood:0;
                 int gesture=Array.IndexOf(ReactionMoods,emotion);
-                portrait.Image=asleep?pet.art[2][3]:pet.Gesturing?pet.gameArt[2,pet.pose-GestureBase]:
+                portrait.Image=asleep?pet.art[2][3]:pet.DoingDaily?pet.dailyArt[2,pet.pose-DailyBase]:
+                    pet.Gesturing?pet.gameArt[2,pet.pose-GestureBase]:
                     emotion==9 && !pet.Reacting?pet.gameArt[2,(int)Gesture.Tears]:pet.Reacting?pet.reactionArt[2,pet.pose-ReactionBase]:
                     gesture>=0?pet.reactionArt[2,gesture*2+1]:
                     pet.art[2][emotion==0?0:emotion==1 || emotion==5?1:2];

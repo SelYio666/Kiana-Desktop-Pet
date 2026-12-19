@@ -31,7 +31,7 @@ partial class Pet {
         if(cachedClip!=clip || cachedHeight!=height || cachedForm!=form || cachedPose!=pose){
             bool blend=frame!=null && cachedForm==form && cachedHeight==height &&
                 Visible && !held && !drag && !tossing && flight==0 && !eco &&
-                !(cachedPose>=ReactionBase && Reacting);
+                !(cachedPose>=ReactionBase && Reacting) && !(cachedPose>=DailyBase && DoingDaily);
             Bitmap old=blend?(Bitmap)frame.Clone():null;
             ClearFrames();
             previousFrame=old;fadeEnd=Now+FadeTime;

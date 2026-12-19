@@ -16,7 +16,7 @@ partial class Pet {
     };
     const int GestureBase=20;
     readonly Bitmap[,] gameArt=new Bitmap[3,8];
-    bool Gesturing {get{return pose>=GestureBase;}}
+    bool Gesturing {get{return pose>=GestureBase && pose<DailyBase;}}
     readonly Match match=new Match();
     bool roundPlaying;
     sealed class Match {

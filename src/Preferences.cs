@@ -40,6 +40,7 @@ partial class Pet {
     int FrameInterval() {
         if(folded)return 350;
         if(Sliding || Sparkling)return eco?43:25;
+        if(DoingDaily && !pendingTap && previousFrame==null)return eco?120:DailyEffects?40:75;
         if(pendingTap || previousFrame!=null || flight>0 || Now<fxEnd || until>0)return 25;
         if(eco && Playing)return 83;
         if(Playing)return 20;
@@ -110,7 +111,7 @@ partial class Pet {
         quiet=value;
         if(value){DismissBubble();slideLength=0;crystalEnd=0;}
         if(value && autoSleeping)Rest(false);
-        if(value && flight>0){StopMotion();Repaint();}
+        if(value && (flight>0 || dailyAuto)){StopMotion();Repaint();}
         next=Now+10+rnd.Next(12);
     }
 

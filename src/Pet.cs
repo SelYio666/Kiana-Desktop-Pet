@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:AssemblyTitle("琪亚娜 · 终焉之律者")]
-[assembly:AssemblyVersion("1.10.0.0")]
+[assembly:AssemblyVersion("1.11.0.0")]
 
 partial class Pet : Form {
     [StructLayout(LayoutKind.Sequential,Pack=1)] struct Blend { public byte op,flags,alpha,format; }
@@ -139,6 +139,7 @@ partial class Pet : Form {
             for(int i=0;i<3;i++)perc[i]=Bound(n[1+i],50,180);
             px=n[4]; py=n[5]; roam=n[6]>0; TopMost=n[7]>0;
             ReadDesktop(n);
+            dailyRate=n.Length>25?Bound(n[25],0,2):1;
             area=Screen.FromPoint(new Point(px,py-1)).WorkingArea;
     }
     string settingsWarning;
@@ -157,7 +158,7 @@ partial class Pet : Form {
             TopMost?1:0,6,allowThrow?1:0,animated?1:0,opacityPercent,quiet?1:0,
             hideFullscreen?1:0,eco?1:0,napMinutes,breakMinutes,chatBubbles?1:0,
             points,bonding?1:0,clockGreetings?1:0,lastSlot,Now<moodEnd?mood:0,
-            crystals?1:0,bottomRoam?1:0});
+            crystals?1:0,bottomRoam?1:0,dailyRate});
     }
     void Save(){
         if(testing)return;
@@ -186,6 +187,7 @@ partial class Pet : Form {
     void StopMotion(){
         slideLength=0;crystalEnd=0;
         surprised=false;pendingTap=false;makeUp=false;roundPlaying=false;
+        dailyAuto=false;replyEnd=0;
         autoSleeping=false;
         petting=false;actionStart=Now;tossing=false;flight=0;until=0;fxEnd=0;next=Now+10+rnd.Next(12);sleep=false;pose=0;
     }
@@ -193,13 +195,16 @@ partial class Pet : Form {
         lastKind=-1;streak=0;
         DismissBubble();
         bool change=n!=form;
-        StopMotion();form=n;idleStart=Now;ResizePet();
+        pendingTap=false;
+        if(!DailyPinned)StopMotion();
+        form=n;idleStart=Now;ResizePet();
         if(change && Visible && crystals && !eco && !quiet)crystalEnd=Now+CrystalDuration;
         Repaint();SyncPanel();
     }
     void ScaleBy(int value){
         DismissBubble();
-        if(!sleep)StopMotion();
+        pendingTap=false;
+        if(!sleep && !DoingDaily)StopMotion();
         perc[form]=Bound(value,50,180);ResizePet();Repaint();SyncPanel();
     }
     void Rest(bool value){
@@ -336,7 +341,8 @@ partial class Pet : Form {
         return index<n?index:2*n-2-index;
     }
     Bitmap Sprite(){
-        Bitmap src=Gesturing?gameArt[form,pose-GestureBase]:
+        Bitmap src=DoingDaily?dailyArt[form,pose-DailyBase]:
+            Gesturing?gameArt[form,pose-GestureBase]:
             Reacting?reactionArt[form,pose-ReactionBase]:art[form][pose]; if(Playing){src=active.Get(seq);}
         double factor=(double)height/src.Height;if(Playing)factor*=form==0?1.055:1.035;
         if(form==0 && pose==3)factor*=.79;
@@ -433,11 +439,12 @@ partial class Pet : Form {
         }
         var pt=new Point(px-frame.Width/2,Math.Max(area.Top-height/6,py-frame.Height+1-(int)Math.Round(lift)));
         if(previousFrame!=null && now>=fadeEnd)ClearFade();
-        if(previousFrame!=null || now<fxEnd || Sparkling || (Reacting && !eco)){
+        if(previousFrame!=null || now<fxEnd || Sparkling || ((Reacting || DailyEffects) && !eco)){
             using(var b=(Bitmap)frame.Clone()){
                 using(var g=Graphics.FromImage(b)){
                     if(previousFrame!=null)BlendPose(g,now);
-                    if(Reacting && !eco)DrawReaction(g,now-start);
+                    if(DailyEffects && !eco)DrawDaily(g,now);
+                    else if(Reacting && !eco)DrawReaction(g,now-start);
                     else if(now<fxEnd)Shine(g,(now-fxEnd+.95)/.95);
                     if(Sparkling)DrawCrystals(g,1-(crystalEnd-now)/CrystalDuration);
                 }
@@ -453,7 +460,7 @@ partial class Pet : Form {
             CheckVisibility();
         }
         if(folded)return;
-        if(settings!=null && !settings.IsDisposed)settings.UpdateMatch();
+        if(settings!=null && !settings.IsDisposed){settings.UpdateMatch();settings.UpdateDaily();}
         if(!held && pendingTap && Now>=tapDue)CommitTap();
         if(pendingTap){
             // Keep the pose animated while waiting for a possible second click.
@@ -475,10 +482,12 @@ partial class Pet : Form {
             px=fromX+(int)Math.Round((toX-fromX)*(.5-.5*Math.Cos(t*Math.PI)));
             if(t>=1){StopMotion();Repaint();return;}
         }else if(until>0 && now>=until){EndAction();return;}
+        else if(DoingDaily && AdvanceDaily(now))return;
         else if(roundPlaying && AdvanceHand(now))return;
         else if(Reacting && AdvanceReaction(now-start))return;
         else if(!quiet && !sleep && until==0 && now>=next && !BubbleVisible && !pendingTap){
-            if(bottomRoam && rnd.Next(4)!=0)Slide();
+            if(DailyDue())StartDaily(PickDaily(),true);
+            else if(bottomRoam && rnd.Next(4)!=0)Slide();
             else if(roam && form!=2 && rnd.Next(3)!=0) Fly();
             else if(rnd.Next(3)==0)Act(3,6,false);
             else Act(form==0 && rnd.Next(2)==0?5:1,1.65,false);
@@ -491,6 +500,7 @@ partial class Pet : Form {
         pendingTap=false;
         if(sleep||pose==3){Rest(false);Respond(WakeLines);}
         else if(pendingHead)PetHead();
+        else if(DoingDaily)AnswerDaily();
         else Wave();
     }
     void Press(Point p){
@@ -569,6 +579,7 @@ partial class Pet : Form {
             int n=percent;scale.DropDownItems.Add(Item(n+"%",delegate{ScaleBy(n);},n==perc[form]));
         }
         menu.Items.Add(scale);menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Item("日常陪伴…",OpenDaily));
         menu.Items.Add(Item("表情与投喂…",OpenReactions));
         menu.Items.Add(Item("和她猜拳…",OpenMatch));
         var actions=Item("互动动作",delegate{});
@@ -608,7 +619,7 @@ partial class Pet : Form {
         StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
         TopMost=true;Text="琪亚娜 · 桌宠";Cursor=Cursors.Hand;
         Icon=new Icon(Resource("crown"),32,32);
-        LoadArt();LoadReactions();LoadGameArt();LoadIdle();ResetHome();
+        LoadArt();LoadReactions();LoadGameArt();LoadDailyArt();LoadIdle();ResetHome();
         if(!test)Restore();
         ResizePet();StopMotion();
         menu.Font=new Font("Microsoft YaHei UI",10);
@@ -638,6 +649,7 @@ partial class Pet : Form {
         foreach(var item in clips)if(item!=null)item.Dispose();
         foreach(var image in reactionArt)image.Dispose();
         foreach(var image in gameArt)image.Dispose();
+        foreach(var image in dailyArt)image.Dispose();
         timer.Dispose();menu.Dispose();base.OnFormClosed(e);
     }
     void TestInteraction(){
@@ -698,6 +710,7 @@ partial class Pet : Form {
         CheckDesktop();
         CheckReactions();
         CheckMatch();
+        CheckDaily();
         using(var grid=new Bitmap(1320,830))
         using(var g=Graphics.FromImage(grid)){
             g.Clear(Color.FromArgb(39,36,60));
@@ -753,7 +766,7 @@ partial class Pet : Form {
                     prev=seq;
                     if((step-5)%5!=0)return;
                     if(changes<4)throw new Exception("animation stopped "+index);
-                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();CheckLiveDesktop();CheckLiveReactions();CheckLiveMatch();tick.Stop();Close();return;}
+                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();CheckLiveDesktop();CheckLiveReactions();CheckLiveMatch();CheckLiveDaily();tick.Stop();Close();return;}
                     if(index%4==0)PetHead();
                     if(index%4==1){
                         Point p=new Point(px,py-height/3);

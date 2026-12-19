@@ -217,6 +217,7 @@ partial class Pet {
             CreateCompanionPage();
             CreateReactionPage();
             CreateMatchPage();
+            CreateDailyPage();
             RefreshValues();
         }
 

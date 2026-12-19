@@ -15,7 +15,7 @@ partial class Pet {
     static readonly string[] BlushLines={"唔……不许偷看！","我的脸有那么红吗？"};
     static readonly string[] SulkLines={"哼，快来哄哄我！","这回得两个饭团才行！"};
     readonly Bitmap[,] reactionArt=new Bitmap[3,8];
-    bool Reacting {get{return pose>=ReactionBase && !Gesturing;}}
+    bool Reacting {get{return pose>=ReactionBase && pose<GestureBase;}}
     Reaction CurrentReaction {get{return (Reaction)((pose-ReactionBase)/2);}}
     void LoadReactions(){
         // Columns are gestures, rows are phases. Register both rows on the same baseline.

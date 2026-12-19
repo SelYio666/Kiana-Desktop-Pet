@@ -49,7 +49,7 @@ partial class Pet {
             reactionPage.Controls.Add(reactionDone);
         }
         public void ShowReactions(){
-            matchPage.Visible=companionPage.Visible=journal.Visible=Surface.Visible=false;
+            dailyPage.Visible=matchPage.Visible=companionPage.Visible=journal.Visible=Surface.Visible=false;
             reactionPage.Visible=true;reactionPage.BringToFront();
             AcceptButton=CancelButton=reactionDone;
             UpdateReactions();

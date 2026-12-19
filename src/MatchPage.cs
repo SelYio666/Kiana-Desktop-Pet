@@ -101,7 +101,7 @@ partial class Pet {
             matchDone.Click+=delegate{Close();};
         }
         public void ShowMatch(){
-            reactionPage.Visible=companionPage.Visible=journal.Visible=Surface.Visible=false;
+            dailyPage.Visible=reactionPage.Visible=companionPage.Visible=journal.Visible=Surface.Visible=false;
             matchPage.Visible=true;matchPage.BringToFront();
             CancelButton=matchDone;AcceptButton=null;
             UpdateMatch();
