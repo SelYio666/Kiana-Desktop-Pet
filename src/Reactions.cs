@@ -15,7 +15,7 @@ partial class Pet {
     static readonly string[] BlushLines={"唔……不许偷看！","我的脸有那么红吗？"};
     static readonly string[] SulkLines={"哼，快来哄哄我！","这回得两个饭团才行！"};
     readonly Bitmap[,] reactionArt=new Bitmap[3,8];
-    bool Reacting {get{return pose>=ReactionBase;}}
+    bool Reacting {get{return pose>=ReactionBase && !Gesturing;}}
     Reaction CurrentReaction {get{return (Reaction)((pose-ReactionBase)/2);}}
     void LoadReactions(){
         // Columns are gestures, rows are phases. Register both rows on the same baseline.
@@ -31,7 +31,8 @@ partial class Pet {
         }
     }
     bool Shortcut(MouseButtons button,Keys modifiers){
-        if(button==MouseButtons.Middle)React(Reaction.Snack);
+        if(button==MouseButtons.Left && modifiers==Keys.Control){pendingTap=false;OpenMatch();}
+        else if(button==MouseButtons.Middle)React(Reaction.Snack);
         else if(button==MouseButtons.Left && modifiers==Keys.Shift)React(Reaction.Heart);
         else return false;
         return true;

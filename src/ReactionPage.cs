@@ -37,6 +37,11 @@ partial class Pet {
             back.FlatAppearance.BorderSize=0;
             back.Click+=delegate{ShowJournal();};
             reactionPage.Controls.Add(back);
+            var play=new Button{Text="和她猜拳",FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,
+                BackColor=Lavender,ForeColor=Accent,Bounds=new Rectangle(U(185),U(505),U(130),U(40))};
+            play.FlatAppearance.BorderSize=0;
+            play.Click+=delegate{ShowMatch();};
+            reactionPage.Controls.Add(play);
             reactionDone=new Button{Text="完成",FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,
                 BackColor=Accent,ForeColor=Color.White,Bounds=new Rectangle(U(356),U(505),U(118),U(40))};
             reactionDone.FlatAppearance.BorderSize=0;
@@ -44,7 +49,7 @@ partial class Pet {
             reactionPage.Controls.Add(reactionDone);
         }
         public void ShowReactions(){
-            companionPage.Visible=journal.Visible=Surface.Visible=false;
+            matchPage.Visible=companionPage.Visible=journal.Visible=Surface.Visible=false;
             reactionPage.Visible=true;reactionPage.BringToFront();
             AcceptButton=CancelButton=reactionDone;
             UpdateReactions();

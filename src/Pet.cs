@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:AssemblyTitle("琪亚娜 · 终焉之律者")]
-[assembly:AssemblyVersion("1.9.0.0")]
+[assembly:AssemblyVersion("1.10.0.0")]
 
 partial class Pet : Form {
     [StructLayout(LayoutKind.Sequential,Pack=1)] struct Blend { public byte op,flags,alpha,format; }
@@ -185,7 +185,7 @@ partial class Pet : Form {
     }
     void StopMotion(){
         slideLength=0;crystalEnd=0;
-        surprised=false;pendingTap=false;makeUp=false;
+        surprised=false;pendingTap=false;makeUp=false;roundPlaying=false;
         autoSleeping=false;
         petting=false;actionStart=Now;tossing=false;flight=0;until=0;fxEnd=0;next=Now+10+rnd.Next(12);sleep=false;pose=0;
     }
@@ -336,7 +336,8 @@ partial class Pet : Form {
         return index<n?index:2*n-2-index;
     }
     Bitmap Sprite(){
-        Bitmap src=Reacting?reactionArt[form,pose-ReactionBase]:art[form][pose]; if(Playing){src=active.Get(seq);}
+        Bitmap src=Gesturing?gameArt[form,pose-GestureBase]:
+            Reacting?reactionArt[form,pose-ReactionBase]:art[form][pose]; if(Playing){src=active.Get(seq);}
         double factor=(double)height/src.Height;if(Playing)factor*=form==0?1.055:1.035;
         if(form==0 && pose==3)factor*=.79;
         if(form==0 && pose==4)factor*=.83;
@@ -452,6 +453,7 @@ partial class Pet : Form {
             CheckVisibility();
         }
         if(folded)return;
+        if(settings!=null && !settings.IsDisposed)settings.UpdateMatch();
         if(!held && pendingTap && Now>=tapDue)CommitTap();
         if(pendingTap){
             // Keep the pose animated while waiting for a possible second click.
@@ -473,6 +475,7 @@ partial class Pet : Form {
             px=fromX+(int)Math.Round((toX-fromX)*(.5-.5*Math.Cos(t*Math.PI)));
             if(t>=1){StopMotion();Repaint();return;}
         }else if(until>0 && now>=until){EndAction();return;}
+        else if(roundPlaying && AdvanceHand(now))return;
         else if(Reacting && AdvanceReaction(now-start))return;
         else if(!quiet && !sleep && until==0 && now>=next && !BubbleVisible && !pendingTap){
             if(bottomRoam && rnd.Next(4)!=0)Slide();
@@ -567,6 +570,7 @@ partial class Pet : Form {
         }
         menu.Items.Add(scale);menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Item("表情与投喂…",OpenReactions));
+        menu.Items.Add(Item("和她猜拳…",OpenMatch));
         var actions=Item("互动动作",delegate{});
         actions.DropDownItems.Add(Item("摸摸头",PetHead));
         actions.DropDownItems.Add(Item("拎起来",delegate{Act(2,4.5,false);}));
@@ -574,6 +578,7 @@ partial class Pet : Form {
         actions.DropDownItems.Add(Item("惊讶",delegate{PulseMood(3);Surprise();}));
         if(form==0)actions.DropDownItems.Add(Item("比耶",delegate{Act(5,2,true);}));
         actions.DropDownItems.Add(Item("打个盹",delegate{Act(3,6,false);}));
+        AddExpressions(actions);
         menu.Items.Add(actions);
         if(idle!=null)menu.Items.Add(Item("动态待机",delegate{animated=!animated;Repaint();},animated));
         menu.Items.Add(Item(sleep?"叫醒她":"休息一下",delegate{Rest(!sleep);if(!sleep)Respond(WakeLines);}));
@@ -603,7 +608,7 @@ partial class Pet : Form {
         StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
         TopMost=true;Text="琪亚娜 · 桌宠";Cursor=Cursors.Hand;
         Icon=new Icon(Resource("crown"),32,32);
-        LoadArt();LoadReactions();LoadIdle();ResetHome();
+        LoadArt();LoadReactions();LoadGameArt();LoadIdle();ResetHome();
         if(!test)Restore();
         ResizePet();StopMotion();
         menu.Font=new Font("Microsoft YaHei UI",10);
@@ -632,6 +637,7 @@ partial class Pet : Form {
         ClearFrames();
         foreach(var item in clips)if(item!=null)item.Dispose();
         foreach(var image in reactionArt)image.Dispose();
+        foreach(var image in gameArt)image.Dispose();
         timer.Dispose();menu.Dispose();base.OnFormClosed(e);
     }
     void TestInteraction(){
@@ -691,6 +697,7 @@ partial class Pet : Form {
         CheckBond();
         CheckDesktop();
         CheckReactions();
+        CheckMatch();
         using(var grid=new Bitmap(1320,830))
         using(var g=Graphics.FromImage(grid)){
             g.Clear(Color.FromArgb(39,36,60));
@@ -746,7 +753,7 @@ partial class Pet : Form {
                     prev=seq;
                     if((step-5)%5!=0)return;
                     if(changes<4)throw new Exception("animation stopped "+index);
-                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();CheckLiveDesktop();CheckLiveReactions();tick.Stop();Close();return;}
+                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();CheckLiveDesktop();CheckLiveReactions();CheckLiveMatch();tick.Stop();Close();return;}
                     if(index%4==0)PetHead();
                     if(index%4==1){
                         Point p=new Point(px,py-height/3);

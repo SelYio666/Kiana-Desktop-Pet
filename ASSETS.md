@@ -7,6 +7,8 @@
 | `assets/poses.png`、`assets/full.png`、`assets/desk.png` | 参考角色设定图，使用 OpenAI 图像生成工具制作的三组姿势图 |
 | `assets/*-reactions.png` | 以三种形态的姿势图为参考，使用 OpenAI 图像生成工具补画的 24 张表情动作，排成三张透明图集 |
 | `docs/reactions.png`、`docs/reaction-page.png` | 测试程序渲染的表情特效和点播面板 |
+| `assets/*-guess.png` | 以三张表情图集为参考，使用 OpenAI 图像生成工具补画的三组猜拳动作，每组 8 个姿势 |
+| `docs/gestures.png`、`docs/match-page.png` | 测试程序渲染的猜拳姿势和对局面板 |
 | `assets/Kiana.ico` | 从 Q 版角色图制作的窗口和托盘图标 |
 | `assets/animations/*.webm` | 使用 MiniMax H3 生成绿幕视频，经 FFmpeg 抠像、去绿边、裁切及静音处理后导出的透明动画 |
 | `docs/preview.gif`、发布页演示视频 | 通过脚本依次播放三种形态的互动动画，添加标题和背景制作的演示 |

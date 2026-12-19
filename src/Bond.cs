@@ -4,7 +4,7 @@ partial class Pet {
     static readonly int[] Marks={0,5,15,30,60};
     static readonly string[] Titles={"初次见面","渐渐熟悉","值得信赖","最好的搭档","永远的陪伴"};
     static readonly string[] Perks={"轻触回应","专属问候","双倍爱心","紫晶星光","星光与爱心"};
-    static readonly string[] Moods={"自在","开心","害羞","惊讶","小生气","兴奋","困倦","甜蜜","满足"};
+    static readonly string[] Moods={"自在","开心","害羞","惊讶","小生气","兴奋","困倦","甜蜜","满足","委屈"};
     static readonly string[] MorePats={"再摸一下，就一下！","唔，舰长的手好暖。"};
     static readonly string[] ShyLines={"好啦好啦，头冠要歪啦！","舰长，我会不好意思的。"};
     static readonly string[] PokeLines={"哎呀，怎么又戳我！","再戳就换我来啦。"};

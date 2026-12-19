@@ -46,8 +46,10 @@ partial class Pet {
 
         sealed class Choice : Button {
             readonly Image art;
+            readonly Rectangle crop;
             public bool Selected;
-            public Choice(string caption,Image image){
+            public Choice(string caption,Image image,Rectangle? source=null){
+                crop=source??new Rectangle(Point.Empty,image.Size);
                 Text=caption;art=image;Cursor=Cursors.Hand;DoubleBuffered=true;
                 AccessibleName=caption;
             }
@@ -61,9 +63,9 @@ partial class Pet {
                 using(var pen=new Pen(border,Selected?Math.Max(2,Width/75f):1)){
                     g.FillPath(brush,box);g.DrawPath(pen,box);
                 }
-                double f=Math.Min(Width*.86/art.Width,Height*.70/art.Height);
-                int w=(int)(art.Width*f),h=(int)(art.Height*f);
-                g.DrawImage(art,new Rectangle((Width-w)/2,(int)(Height*.76)-h,w,h));
+                double f=Math.Min(Width*.86/crop.Width,Height*.70/crop.Height);
+                int w=(int)(crop.Width*f),h=(int)(crop.Height*f);
+                g.DrawImage(art,new Rectangle((Width-w)/2,(int)(Height*.76)-h,w,h),crop,GraphicsUnit.Pixel);
                 DrawCaption(g,Text,Font,Selected?Accent:Ink,new Rectangle(0,Height*77/100,Width,Height/5),TextFormatFlags.HorizontalCenter);
                 if(Selected){
                     float r=Width*.059f,x=Width*.87f,y=Width*.13f;
@@ -214,6 +216,7 @@ partial class Pet {
             done.Click+=delegate{Close();};AcceptButton=done;CancelButton=done;
             CreateCompanionPage();
             CreateReactionPage();
+            CreateMatchPage();
             RefreshValues();
         }
 

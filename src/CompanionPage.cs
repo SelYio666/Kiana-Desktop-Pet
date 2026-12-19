@@ -89,7 +89,7 @@ partial class Pet {
             CreateJournal();
         }
         public void ShowCompanion(bool enabled){
-            journal.Visible=reactionPage.Visible=false;
+            matchPage.Visible=journal.Visible=reactionPage.Visible=false;
             Surface.Visible=!enabled;
             companionPage.Visible=enabled;
             if(enabled)companionPage.BringToFront();

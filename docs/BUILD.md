@@ -21,6 +21,14 @@ Set-Location Kiana-Desktop-Pet
 
 相伴手记的逻辑位于 `src/Bond.cs`，界面位于 `src/JournalPage.cs`。两种测试还会模拟连续摸头、暂停成长、等级上限、分时问候与重复问候拦截。窗口测试会点击击掌按钮并保存 `build/journal-preview.png`。测试使用独立的内存状态，不写入用户的好感度或设置。
 
+## 猜拳
+
+`src/Guessing.cs` 管理本次运行的比分、预选手势和动作时间。每次开局或提交手势后会随机预选下一手。前 0.65 秒做准备，随后亮拳，1.8 秒时显示得分和表情。亮拳结束前不接受重复提交。面板和桌宠读取同一回合的时间，即使拖动打断动作，回合也只结算一次。比分只保存在内存中。
+
+`src/MatchPage.cs` 绘制比分和出拳按钮。三张 `assets/*-guess.png` 图集的上排为准备、石头、剪刀、布，下排为欢呼、揉眼睛、摊手、点赞。替换图集时请同步检查 `LoadGameArt` 的裁切范围和面板内 Q 版按钮的取景范围。
+
+`src/MatchTests.cs` 覆盖九种组合、平局、连点、两种终局、重开、跨形态和关闭面板后的比分。测试会在 `build/` 下输出 `gestures.png`、`match-page.png`、`match-win.png`。
+
 ## 表情与投喂
 
 `src/Reactions.cs` 从 `assets/{q,full,desk}-reactions.png` 读取三张图集。四列从左到右为比心、害羞、鼓脸、吃饭团，两行分别对应动作前后的姿势。换图时请按实际像素调整 `LoadReactions` 中的裁切区域，保持同一列两帧的脚底或桌面基线对齐。图集嵌入 exe，运行时按经过时间切换姿势，附加特效由 GDI+ 绘制。
