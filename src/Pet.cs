@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:AssemblyTitle("琪亚娜 · 终焉之律者")]
-[assembly:AssemblyVersion("1.6.0.0")]
+[assembly:AssemblyVersion("1.7.0.0")]
 
 partial class Pet : Form {
     [StructLayout(LayoutKind.Sequential,Pack=1)] struct Blend { public byte op,flags,alpha,format; }
@@ -135,6 +135,7 @@ partial class Pet : Form {
             napMinutes=n.Length>=18 && Array.IndexOf(NapOptions,n[15])>=0?n[15]:0;
             breakMinutes=n.Length>=18 && Array.IndexOf(BreakOptions,n[16])>=0?n[16]:0;
             chatBubbles=n.Length>=18 && n[17]==1;
+            ReadBond(n);
             for(int i=0;i<3;i++)perc[i]=Bound(n[1+i],50,180);
             px=n[4]; py=n[5]; roam=n[6]>0; TopMost=n[7]>0;
             area=Screen.FromPoint(new Point(px,py-1)).WorkingArea;
@@ -152,8 +153,9 @@ partial class Pet : Form {
     }
     string Preferences(){
         return String.Join(",",new int[]{form,perc[0],perc[1],perc[2],px,py,roam?1:0,
-            TopMost?1:0,4,allowThrow?1:0,animated?1:0,opacityPercent,quiet?1:0,
-            hideFullscreen?1:0,eco?1:0,napMinutes,breakMinutes,chatBubbles?1:0});
+            TopMost?1:0,5,allowThrow?1:0,animated?1:0,opacityPercent,quiet?1:0,
+            hideFullscreen?1:0,eco?1:0,napMinutes,breakMinutes,chatBubbles?1:0,
+            points,bonding?1:0,clockGreetings?1:0,lastSlot,Now<moodEnd?mood:0});
     }
     void Save(){
         if(testing)return;
@@ -185,6 +187,7 @@ partial class Pet : Form {
         petting=false;actionStart=Now;tossing=false;flight=0;until=0;fxEnd=0;next=Now+10+rnd.Next(12);sleep=false;pose=0;
     }
     void SetForm(int n){
+        lastKind=-1;streak=0;
         DismissBubble();
         StopMotion(); form=n;idleStart=Now;ResizePet();if(form==2)py=area.Bottom; Repaint();SyncPanel();
     }
@@ -207,10 +210,11 @@ partial class Pet : Form {
         return y>(form==0?.54:form==1?.77:.50) && y<1.08 && x<(form==0?.3:form==1?.15:.44);
     }
     void PetHead(){
+        int count=Contact(0,Now);
         StopMotion();petting=true;pose=1;
         start=actionStart;until=start+(active!=null?active.Count/24.0:2.1);
         fxEnd=start+1.6;timer.Interval=20;Repaint();
-        Respond(PatLines);
+        Respond(count>=3?ShyLines:count==2?MorePats:PatLines);
     }
     void Fly(){
         DismissBubble();
@@ -350,8 +354,11 @@ partial class Pet : Form {
     }
     void Hearts(Graphics g,double t){
         g.SmoothingMode=SmoothingMode.AntiAlias;
-        for(int i=0;i<4;i++){
-            double u=(t-i*.18)/1.03;if(u<=0||u>=1)continue;
+        int hearts=4;
+        if(bonding && petting && lastKind==0)hearts+=Math.Max(0,streak-1)*2;
+        if(bonding && Rank>=2)hearts*=2;
+        for(int i=0;i<hearts;i++){
+            double u=(t-i*.72/hearts)/1.03;if(u<=0||u>=1)continue;
             float radius=(float)(Math.Min(height*.058,16)*Math.Sin(Math.PI*Math.Pow(u,.63))+.6);
             float x=frame.Width*.5f+(float)((i%2==0?1:-1)*height*((form==1?.13:.22)+u*.1+Math.Sin(6*u+i)*.035));
             float y=frame.Height-(float)(height*((form==1?.84:.74)+u*.36));
@@ -366,12 +373,15 @@ partial class Pet : Form {
         }
     }
     void Shine(Graphics g,double t){
-        if(petting){Hearts(g,Now-start);return;}
+        if(petting || (bonding && Rank==4))Hearts(g,Now-start);
+        if(petting && (!bonding || Rank<4))return;
+        if(petting)t=(Now-start)/1.6;
         g.SmoothingMode=SmoothingMode.AntiAlias;
-        for(int i=0;i<9;i++){
-            double p=t-i*.026;
+        int stars=bonding && Rank>=3?15:9;
+        for(int i=0;i<stars;i++){
+            double p=t-i*.234/stars;
             if(p<0||p>1)continue;
-            double a=Math.PI*(1.05+.90*i/8);
+            double a=Math.PI*(1.05+.90*i/(stars-1));
             float x=(float)(frame.Width*.5+Math.Cos(a)*frame.Width*(.21+.24*p));
             float y=(float)(frame.Height*.48+Math.Sin(a)*frame.Height*(.22+.18*p)-p*height*.09);
             float size=(float)(Math.Sin(p*Math.PI)*Math.Min(height*.052,14)*(i%2==0?1:.65));
@@ -382,7 +392,7 @@ partial class Pet : Form {
                 pts[j]=new PointF(x+(float)(Math.Sin(u)*r*.78),y+(float)(Math.Cos(u)*r));
             }
             using(var pen=new Pen(Color.FromArgb(206,133,77,193),1.25f))
-            using(var brush=new SolidBrush(i%2==0?Color.LavenderBlush:Color.FromArgb(255,227,174,255))){
+            using(var brush=new SolidBrush(i%2==0?Color.LavenderBlush:bonding && Rank>=3?Color.FromArgb(255,187,120,255):Color.FromArgb(255,227,174,255))){
                 g.FillPolygon(brush,pts);g.DrawPolygon(pen,pts);
             }
         }
@@ -432,6 +442,11 @@ partial class Pet : Form {
             CheckVisibility();
         }
         if(!held && pendingTap && Now>=tapDue)CommitTap();
+        if(pendingTap){
+            // Keep the pose animated while waiting for a possible second click.
+            if(Playing && IdleIndex()!=seq)Repaint();else Position(false);
+            return;
+        }
         if(!testing)TickCompanion();
         if(menu.Visible || !Visible)return;
         if(held){
@@ -459,7 +474,7 @@ partial class Pet : Form {
         pendingTap=false;
         if(sleep||pose==3){Rest(false);Respond(WakeLines);}
         else if(pendingHead)PetHead();
-        else {Act(form==0 && (++taps%2==0)?5:1,1.65,true);Respond(WaveLines);}
+        else Wave();
     }
     void Press(Point p){
         var size=SystemInformation.DoubleClickSize;
@@ -484,7 +499,7 @@ partial class Pet : Form {
         held=false;
         if(drag){
             drag=false;pendingTap=false;
-            if(TryToss(Now))return;
+            if(TryToss(Now)){PulseMood(3);return;}
             if(Math.Abs(py-area.Bottom)<28)py=area.Bottom;
             StopMotion();Repaint();
         }else{
@@ -516,6 +531,7 @@ partial class Pet : Form {
         menu.Items.Add(title);
         menu.Items.Add(Item("桌宠设置…",OpenSettings));
         menu.Items.Add(Item("陪伴设置…",OpenCompanion));
+        menu.Items.Add(Item("相伴手记…",OpenJournal));
         menu.Items.Add(new ToolStripSeparator());
         for(int i=0;i<3;i++){int n=i;menu.Items.Add(Item(forms[n],delegate{SetForm(n);},form==n));}
         var scale=Item("大小    "+perc[form]+"%",delegate{});
@@ -526,8 +542,8 @@ partial class Pet : Form {
         var actions=Item("互动动作",delegate{});
         actions.DropDownItems.Add(Item("摸摸头",PetHead));
         actions.DropDownItems.Add(Item("拎起来",delegate{Act(2,4.5,false);}));
-        actions.DropDownItems.Add(Item("挥手",delegate{Act(1,2,true);Respond(WaveLines);}));
-        actions.DropDownItems.Add(Item("惊讶",Surprise));
+        actions.DropDownItems.Add(Item("挥手",delegate{Contact(2,Now);Act(1,2,true);Respond(bonding && Rank>=1?CloseLines:WaveLines);}));
+        actions.DropDownItems.Add(Item("惊讶",delegate{PulseMood(3);Surprise();}));
         if(form==0)actions.DropDownItems.Add(Item("比耶",delegate{Act(5,2,true);}));
         actions.DropDownItems.Add(Item("打个盹",delegate{Act(3,6,false);}));
         menu.Items.Add(actions);
@@ -638,6 +654,7 @@ partial class Pet : Form {
         var h=Handle;
         CheckSettings();
         CheckCompanion();
+        CheckBond();
         using(var grid=new Bitmap(1320,830))
         using(var g=Graphics.FromImage(grid)){
             g.Clear(Color.FromArgb(39,36,60));
@@ -693,7 +710,7 @@ partial class Pet : Form {
                     prev=seq;
                     if((step-5)%5!=0)return;
                     if(changes<4)throw new Exception("animation stopped "+index);
-                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();tick.Stop();Close();return;}
+                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();tick.Stop();Close();return;}
                     if(index%4==0)PetHead();
                     if(index%4==1){
                         Point p=new Point(px,py-height/3);

@@ -8,7 +8,7 @@
 | `assets/Kiana.ico` | 从 Q 版角色图制作的窗口和托盘图标 |
 | `assets/animations/*.webm` | 使用 MiniMax H3 生成绿幕视频，经 FFmpeg 抠像、去绿边、裁切及静音处理后导出的透明动画 |
 | `docs/preview.gif`、发布页演示视频 | 通过脚本依次播放三种形态的互动动画，添加标题和背景制作的演示 |
-| `docs/settings.png`、`docs/companion.png` | 测试程序渲染的桌宠和陪伴设置面板，包含上述角色图 |
+| `docs/settings.png`、`docs/companion.png`、`docs/journal.png` | 测试程序渲染的桌宠、陪伴设置和相伴手记面板，包含上述角色图 |
 
 仓库根目录的 MIT 许可证只适用于程序源代码和构建脚本。上述视觉素材及其在可执行文件中的副本不纳入该许可证。项目没有授予第三方角色设计或商标的使用许可。
 

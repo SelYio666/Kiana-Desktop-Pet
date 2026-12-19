@@ -19,6 +19,8 @@ Set-Location Kiana-Desktop-Pet
 - `--check` 检查图集、透明通道、点击及拖动判定、形态切换、反弹、旧配置迁移、两页设置和多显示器边界。通过模拟空闲时长检查自动打盹、手动睡眠、唤醒和提醒计时。预览图保存在 `build/` 下的 `check.png`、`settings-preview.png`、`companion-preview.png` 和 `bubble-preview.png`，错误写入 `build/test-error.txt`。
 - `--window-test` 通过实际窗口和菜单检查 12 段动画是否随时间换帧。测试模拟全屏切换和提醒到期，检查暂时隐藏、托盘找回、安静模式、气泡消失及鼠标穿透窗口样式。测试窗口忽略真实鼠标输入，错误写入 `build/live-error.txt`。该测试需要交互式桌面。
 
+相伴手记的逻辑位于 `src/Bond.cs`，界面位于 `src/JournalPage.cs`。两种测试还会模拟连续摸头、暂停成长、等级上限、分时问候与重复问候拦截。窗口测试会点击击掌按钮并保存 `build/journal-preview.png`。测试使用独立的内存状态，不写入用户的好感度或设置。
+
 ## 设置与显示
 
 `src/SettingsWindow.cs` 实现形态预览、滑块和开关。`src/Preferences.cs` 负责显示策略和设置同步。全屏检测比较前台窗口矩形与桌宠所在的显示器边界，不读取窗口标题或画面。自动隐藏与手动隐藏分别记录，退出全屏不会撤销手动隐藏。若开启了任务栏自动隐藏，普通最大化窗口也可能覆盖整屏并触发隐藏。

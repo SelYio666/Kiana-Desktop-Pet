@@ -86,8 +86,10 @@ partial class Pet {
             finish=ActionButton("完成",356,505,118);
             finish.BackColor=Accent;finish.ForeColor=Color.White;
             finish.Click+=delegate{Close();};
+            CreateJournal();
         }
         public void ShowCompanion(bool enabled){
+            journal.Visible=false;
             Surface.Visible=!enabled;
             companionPage.Visible=enabled;
             if(enabled)companionPage.BringToFront();
@@ -123,6 +125,7 @@ partial class Pet {
                 companionPage.DrawToBitmap(preview,ClientRectangle);
                 preview.Save("companion-preview.png",ImageFormat.Png);
             }
+            TestJournal();
             ShowCompanion(false);
             if(!Surface.Visible || companionPage.Visible)throw new Exception("return to settings");
         }

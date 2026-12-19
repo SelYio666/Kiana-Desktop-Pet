@@ -196,15 +196,19 @@ partial class Pet {
             }
             Caption("安静模式暂停随机动作和漫游，仍可手动互动。",26,464,450,13);
             var home=Place(new Button{Text="回到右下角",FlatStyle=FlatStyle.Flat,ForeColor=Accent,
-                Cursor=Cursors.Hand},25,505,126,40);
+                Cursor=Cursors.Hand},25,505,103,40);
             home.FlatAppearance.BorderSize=0;
             home.Click+=delegate{pet.Recover();RefreshValues();};
             var companion=Place(new Button{Text="陪伴设置  ›",FlatStyle=FlatStyle.Flat,ForeColor=Accent,
-                Cursor=Cursors.Hand,BackColor=Lavender},181,505,136,40);
+                Cursor=Cursors.Hand,BackColor=Lavender},136,505,110,40);
             companion.FlatAppearance.BorderSize=0;
             companion.Click+=delegate{ShowCompanion(true);};
+            var book=Place(new Button{Text="相伴手记  ›",FlatStyle=FlatStyle.Flat,ForeColor=Accent,
+                Cursor=Cursors.Hand,BackColor=Lavender},254,505,110,40);
+            book.FlatAppearance.BorderSize=0;
+            book.Click+=delegate{ShowJournal();};
             var done=Place(new Button{Text="完成",FlatStyle=FlatStyle.Flat,ForeColor=Color.White,
-                BackColor=Accent,Cursor=Cursors.Hand},355,505,118,40);
+                BackColor=Accent,Cursor=Cursors.Hand},372,505,102,40);
             done.FlatAppearance.BorderSize=0;
             done.Click+=delegate{Close();};AcceptButton=done;CancelButton=done;
             CreateCompanionPage();
@@ -219,6 +223,7 @@ partial class Pet {
                 bool[] values={pet.TopMost,pet.animated,pet.quiet,pet.eco,pet.hideFullscreen,pet.through};
                 for(int i=0;i<values.Length;i++)options[i].Checked=values[i];
                 RefreshCompanionPage();
+                UpdateJournal();
             }finally{syncing=false;}
         }
 
