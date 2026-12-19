@@ -1,0 +1,11 @@
+<resources>
+  <style name="Kiana" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:statusBarColor">#F1ECFF</item>
+    <item name="android:navigationBarColor">#FBFAFF</item>
+    <item name="android:windowBackground">#F1ECFF</item>
+    <item name="android:colorAccent">#7353CC</item>
+    <item name="android:fontFamily">sans</item>
+  </style>
+</resources>

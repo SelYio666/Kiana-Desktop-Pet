@@ -1,6 +1,8 @@
 # 琪亚娜桌宠 · Kiana Desktop Pet
 
-住在 Windows 桌面上的琪亚娜。点一下头顶，她会眯眼微笑。拖到任务栏边，她可以趴着睡一会儿。
+住在 Windows 桌面和安卓手机上的琪亚娜。点一下头顶，她会眯眼微笑。桌面版支持任务栏互动，安卓预览版可以悬浮在其他应用上方。
+
+**[下载安卓 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v0.1.0/Kiana-Pet-Android.apk)** · [安卓悬浮设置、手势与构建说明](android/README.md)
 
 **[下载 Windows 版](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/latest/download/Kiana-Desktop-Pet.exe)** · [版本记录与校验文件](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/latest) · [构建与动画说明](docs/BUILD.md)
 
@@ -8,7 +10,13 @@
 
 三种形态各有待机、摸头、拎起和睡眠动画。程序使用 C# 和 Windows Forms 编写，动画随程序一起发布。运行时静音、离线，无需账号或 API Key。
 
-## 开始使用
+## 安卓预览版
+
+安装 APK，点「开启悬浮陪伴」，在系统设置中允许「琪亚娜桌宠」显示在其他应用上层。返回应用后再回到手机桌面。拖动挪位置，双击换形态，长按打开快捷菜单。只在应用内玩无需悬浮权限。
+
+<img src="android/docs/home.png" width="240" alt="安卓互动界面"> <img src="android/docs/overlay.png" width="240" alt="安卓桌面悬浮效果">
+
+## Windows 版开始使用
 
 在 64 位 Windows 10 或 11 上下载发布页的 `Kiana-Desktop-Pet.exe` 并双击运行。需要 .NET Framework 4.8。更新前请先从托盘退出旧版。自 1.6 起，重复启动会把正在运行的桌宠找回到主屏幕右下角。
 

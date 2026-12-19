@@ -16,6 +16,7 @@
 | `docs/preview.gif`、发布页演示视频 | 通过脚本依次播放三种形态的互动动画，添加标题和背景制作的演示 |
 | `docs/settings.png`、`docs/companion.png`、`docs/journal.png` | 测试程序渲染的桌宠、陪伴设置和相伴手记面板，包含上述角色图 |
 | `docs/crystals.png`、`docs/edge-tabs.png` | 测试程序使用现有动画和姿势图渲染的特效与贴边头像 |
+| `android/docs/*.png`、APK 内角色素材 | Android 模拟器截图，以及基于上述图集和动画裁切、转码的 PNG 和透明 WebP。系统界面、图标和壁纸归各自权利人所有 |
 
 仓库根目录的 MIT 许可证只适用于程序源代码和构建脚本。上述视觉素材及其在可执行文件中的副本不纳入该许可证。项目没有授予第三方角色设计或商标的使用许可。
 
