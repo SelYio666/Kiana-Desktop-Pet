@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:AssemblyTitle("琪亚娜 · 终焉之律者")]
-[assembly:AssemblyVersion("1.7.0.0")]
+[assembly:AssemblyVersion("1.8.0.0")]
 
 partial class Pet : Form {
     [StructLayout(LayoutKind.Sequential,Pack=1)] struct Blend { public byte op,flags,alpha,format; }
@@ -138,6 +138,7 @@ partial class Pet : Form {
             ReadBond(n);
             for(int i=0;i<3;i++)perc[i]=Bound(n[1+i],50,180);
             px=n[4]; py=n[5]; roam=n[6]>0; TopMost=n[7]>0;
+            ReadDesktop(n);
             area=Screen.FromPoint(new Point(px,py-1)).WorkingArea;
     }
     string settingsWarning;
@@ -153,9 +154,10 @@ partial class Pet : Form {
     }
     string Preferences(){
         return String.Join(",",new int[]{form,perc[0],perc[1],perc[2],px,py,roam?1:0,
-            TopMost?1:0,5,allowThrow?1:0,animated?1:0,opacityPercent,quiet?1:0,
+            TopMost?1:0,6,allowThrow?1:0,animated?1:0,opacityPercent,quiet?1:0,
             hideFullscreen?1:0,eco?1:0,napMinutes,breakMinutes,chatBubbles?1:0,
-            points,bonding?1:0,clockGreetings?1:0,lastSlot,Now<moodEnd?mood:0});
+            points,bonding?1:0,clockGreetings?1:0,lastSlot,Now<moodEnd?mood:0,
+            crystals?1:0,bottomRoam?1:0});
     }
     void Save(){
         if(testing)return;
@@ -171,7 +173,7 @@ partial class Pet : Form {
     int Half { get { return (int)(height*(form==0?.50:form==1?.37:.85))+2; } }
     void Clamp(){
         px=Bound(px,area.Left+Half,area.Right-Half);
-        py=form==2?area.Bottom:Bound(py,area.Top+height+12,area.Bottom);
+        py=form==2 || (bottomRoam && !held)?area.Bottom:Bound(py,area.Top+height+12,area.Bottom);
     }
     void ResizePet(){
         height=Math.Min((int)(basis[form]*perc[form]/100.0), Math.Min(area.Height-20,(int)(area.Width*.62)));
@@ -182,6 +184,7 @@ partial class Pet : Form {
         ResizePet();px=area.Right-Half-40;py=area.Bottom-(form==2?0:12);Clamp();
     }
     void StopMotion(){
+        slideLength=0;crystalEnd=0;
         surprised=false;pendingTap=false;
         autoSleeping=false;
         petting=false;actionStart=Now;tossing=false;flight=0;until=0;fxEnd=0;next=Now+10+rnd.Next(12);sleep=false;pose=0;
@@ -189,7 +192,10 @@ partial class Pet : Form {
     void SetForm(int n){
         lastKind=-1;streak=0;
         DismissBubble();
-        StopMotion(); form=n;idleStart=Now;ResizePet();if(form==2)py=area.Bottom; Repaint();SyncPanel();
+        bool change=n!=form;
+        StopMotion();form=n;idleStart=Now;ResizePet();
+        if(change && Visible && crystals && !eco && !quiet)crystalEnd=Now+CrystalDuration;
+        Repaint();SyncPanel();
     }
     void ScaleBy(int value){
         DismissBubble();
@@ -411,24 +417,26 @@ partial class Pet : Form {
     }
     bool decorated;
     void Repaint(){
+        if(folded){DrawTab();return;}
         PrepareFrame();decorated=false;if(Size!=frame.Size)SetBounds(px-frame.Width/2,py-frame.Height+1,frame.Width,frame.Height);
         Position(true);
     }
     void Position(bool redraw){
         double now=Now;
         double lift=0;
-        if(!drag && !tossing && form!=2 && !Playing){
+        if(!drag && !tossing && !Sliding && form!=2 && !Playing){
             lift=(.5+.5*Math.Sin(now*(sleep?1.3:1.82)))*height*(sleep?.015:.028);
             if(flight>0)lift+=Math.Sin(Math.PI*Math.Min(1,(now-start)/flight))*height*.16;
             if(until>now && now-start<.47)lift+=Math.Sin(Math.PI*(now-start)/.47)*height*.066;
         }
         var pt=new Point(px-frame.Width/2,Math.Max(area.Top-height/6,py-frame.Height+1-(int)Math.Round(lift)));
         if(previousFrame!=null && now>=fadeEnd)ClearFade();
-        if(previousFrame!=null || now<fxEnd){
+        if(previousFrame!=null || now<fxEnd || Sparkling){
             using(var b=(Bitmap)frame.Clone()){
                 using(var g=Graphics.FromImage(b)){
                     if(previousFrame!=null)BlendPose(g,now);
                     if(now<fxEnd)Shine(g,(now-fxEnd+.95)/.95);
+                    if(Sparkling)DrawCrystals(g,1-(crystalEnd-now)/CrystalDuration);
                 }
                 PaintLayer(b,pt);decorated=true;
             }
@@ -441,6 +449,7 @@ partial class Pet : Form {
             if(restoreRequest!=null && restoreRequest.WaitOne(0))Recover();
             CheckVisibility();
         }
+        if(folded)return;
         if(!held && pendingTap && Now>=tapDue)CommitTap();
         if(pendingTap){
             // Keep the pose animated while waiting for a possible second click.
@@ -456,13 +465,15 @@ partial class Pet : Form {
         var now=Now;
         if(tossing){double dt=Math.Max(0,Math.Min(.08,now-lastStep));lastStep=now;StepToss(dt);return;}
         timer.Interval=FrameInterval();
-        if(flight>0){
+        if(Sliding)StepSlide(now,Cursor.Position);
+        else if(flight>0){
             double t=Math.Min(1,(now-start)/flight);
             px=fromX+(int)Math.Round((toX-fromX)*(.5-.5*Math.Cos(t*Math.PI)));
             if(t>=1){StopMotion();Repaint();return;}
         }else if(until>0 && now>=until){StopMotion();Repaint();return;}
         else if(!quiet && !sleep && until==0 && now>=next && !BubbleVisible && !pendingTap){
-            if(roam && form!=2 && rnd.Next(3)!=0) Fly();
+            if(bottomRoam && rnd.Next(4)!=0)Slide();
+            else if(roam && form!=2 && rnd.Next(3)!=0) Fly();
             else if(rnd.Next(3)==0)Act(3,6,false);
             else Act(form==0 && rnd.Next(2)==0?5:1,1.65,false);
             return;
@@ -499,6 +510,7 @@ partial class Pet : Form {
         held=false;
         if(drag){
             drag=false;pendingTap=false;
+            if(bottomRoam && Math.Abs(py-area.Bottom)>=28){bottomRoam=false;SyncPanel();}
             if(TryToss(Now)){PulseMood(3);return;}
             if(Math.Abs(py-area.Bottom)<28)py=area.Bottom;
             StopMotion();Repaint();
@@ -509,17 +521,20 @@ partial class Pet : Form {
         }
     }
     protected override void OnMouseDown(MouseEventArgs e){
-        if(testing)return;
+        if(testing || folded)return;
         if(e.Button==MouseButtons.Left){Capture=true;Press(Cursor.Position);}
     }
     protected override void OnMouseMove(MouseEventArgs e){if(!testing)Motion(Cursor.Position);}
     protected override void OnMouseUp(MouseEventArgs e){
         if(testing)return;
-        if(e.Button==MouseButtons.Left){ReleasePet();Capture=false;}
+        if(e.Button==MouseButtons.Left){
+            if(folded){ExpandPet();return;}
+            ReleasePet();Capture=false;
+        }
         if(e.Button==MouseButtons.Right){pendingTap=false;menu.Show(Cursor.Position);}
     }
     protected override void OnMouseCaptureChanged(EventArgs e){if(!testing && held && !Capture)ReleasePet();}
-    protected override void OnMouseWheel(MouseEventArgs e){if(!testing && !held)ScaleBy(perc[form]+Math.Sign(e.Delta)*10);}
+    protected override void OnMouseWheel(MouseEventArgs e){if(!testing && !held && !folded)ScaleBy(perc[form]+Math.Sign(e.Delta)*10);}
     ToolStripMenuItem Item(string name,Action run,bool check=false){
         var item=new ToolStripMenuItem(name);item.Checked=check;
         item.Click+=delegate{run();if(!IsDisposed)SyncPanel();};return item;
@@ -529,6 +544,14 @@ partial class Pet : Form {
         var title=new ToolStripLabel("琪亚娜   ·   终焉之律者");
         title.ForeColor=Color.FromArgb(102,57,147);title.Padding=new Padding(6,6,10,6);
         menu.Items.Add(title);
+        if(folded){
+            menu.Items.Add(Item("展开桌宠",ExpandPet));
+            menu.Items.Add(Item("回到右下角",Recover));
+            menu.Items.Add(Item("退出桌宠",Close));
+            return;
+        }
+        var foldItem=Item("贴边收起",Fold);foldItem.Enabled=Visible && !held;
+        menu.Items.Add(foldItem);
         menu.Items.Add(Item("桌宠设置…",OpenSettings));
         menu.Items.Add(Item("陪伴设置…",OpenCompanion));
         menu.Items.Add(Item("相伴手记…",OpenJournal));
@@ -547,14 +570,19 @@ partial class Pet : Form {
         if(form==0)actions.DropDownItems.Add(Item("比耶",delegate{Act(5,2,true);}));
         actions.DropDownItems.Add(Item("打个盹",delegate{Act(3,6,false);}));
         menu.Items.Add(actions);
-        if(idle!=null)menu.Items.Add(Item("动态待机",delegate{animated=!animated;StopMotion();Repaint();},animated));
+        if(idle!=null)menu.Items.Add(Item("动态待机",delegate{animated=!animated;Repaint();},animated));
         menu.Items.Add(Item(sleep?"叫醒她":"休息一下",delegate{Rest(!sleep);if(!sleep)Respond(WakeLines);}));
         if(form!=2){
             menu.Items.Add(Item("飞一段",Fly));
             menu.Items.Add(Item("甩出反弹",delegate{allowThrow=!allowThrow;},allowThrow));
-            menu.Items.Add(Item(quiet?"自动漫游（已暂停）":"自动漫游",delegate{roam=!roam;if(!roam && flight>0){StopMotion();Repaint();}},roam));
+            menu.Items.Add(Item(quiet?"自动漫游（已暂停）":"自动漫游",ToggleFlightRoam,roam));
         }
-        menu.Items.Add(Item("贴到任务栏",delegate{DismissBubble();StopMotion();py=area.Bottom;Repaint();}));
+        var edge=Item("任务栏互动",delegate{});
+        edge.DropDownItems.Add(Item("贴到任务栏",DockPet));
+        var once=Item("沿底边滑行一次",Slide);once.Enabled=!sleep;
+        edge.DropDownItems.Add(once);
+        edge.DropDownItems.Add(Item(quiet?"底边漫游（已暂停）":"底边漫游",delegate{SetBottomRoam(!bottomRoam);},bottomRoam));
+        menu.Items.Add(edge);
         menu.Items.Add(Item("总在最前",delegate{TopMost=!TopMost;},TopMost));
         menu.Items.Add(Item("鼠标穿透",delegate{SetThrough(!through);},through));
         menu.Items.Add(Item("回到右下角",Recover));
@@ -655,6 +683,7 @@ partial class Pet : Form {
         CheckSettings();
         CheckCompanion();
         CheckBond();
+        CheckDesktop();
         using(var grid=new Bitmap(1320,830))
         using(var g=Graphics.FromImage(grid)){
             g.Clear(Color.FromArgb(39,36,60));
@@ -710,7 +739,7 @@ partial class Pet : Form {
                     prev=seq;
                     if((step-5)%5!=0)return;
                     if(changes<4)throw new Exception("animation stopped "+index);
-                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();tick.Stop();Close();return;}
+                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();CheckLiveDesktop();tick.Stop();Close();return;}
                     if(index%4==0)PetHead();
                     if(index%4==1){
                         Point p=new Point(px,py-height/3);

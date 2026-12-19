@@ -12,7 +12,7 @@ partial class Pet {
         static readonly Color Paper=Color.FromArgb(252,251,255);
         readonly Pet pet;
         readonly Choice[] cards=new Choice[3];
-        readonly Switch[] options=new Switch[6];
+        readonly Switch[] options=new Switch[8];
         readonly Slider scale,alpha;
         readonly float ratio;
         bool syncing;
@@ -177,10 +177,10 @@ partial class Pet {
             scale.Changed+=delegate(int n){if(!syncing)pet.ScaleBy(n);};
             alpha.Changed+=delegate(int n){if(!syncing){pet.opacityPercent=n;pet.Repaint();}};
             Place(new Panel{BackColor=Color.FromArgb(227,222,238)},28,319,444,1);
-            string[] labels={"总在最前","动态待机","安静模式","省电模式","全屏自动隐藏","鼠标穿透"};
+            string[] labels={"总在最前","动态待机","安静模式","省电模式","全屏自动隐藏","鼠标穿透","紫晶切换特效","底边漫游"};
             for(int i=0;i<labels.Length;i++){
                 int j=i;
-                options[i]=Place(new Switch(labels[i]),28+240*(i%2),331+44*(i/2),205,42);
+                options[i]=Place(new Switch(labels[i]),28+240*(i%2),326+42*(i/2),205,40);
                 options[i].CheckedChanged+=delegate{
                     if(syncing)return;
                     bool check=options[j].Checked;
@@ -191,10 +191,11 @@ partial class Pet {
                         case 3:pet.eco=check;break;
                         case 4:pet.hideFullscreen=check;pet.nextVisibilityCheck=0;break;
                         case 5:pet.SetThrough(check);break;
+                        case 6:pet.SetCrystals(check);break;
+                        case 7:pet.SetBottomRoam(check);break;
                     }
                 };
             }
-            Caption("安静模式暂停随机动作和漫游，仍可手动互动。",26,464,450,13);
             var home=Place(new Button{Text="回到右下角",FlatStyle=FlatStyle.Flat,ForeColor=Accent,
                 Cursor=Cursors.Hand},25,505,103,40);
             home.FlatAppearance.BorderSize=0;
@@ -220,7 +221,7 @@ partial class Pet {
             try {
                 for(int i=0;i<3;i++){cards[i].Selected=pet.form==i;cards[i].Invalidate();}
                 scale.Value=pet.perc[pet.form];alpha.Value=pet.opacityPercent;
-                bool[] values={pet.TopMost,pet.animated,pet.quiet,pet.eco,pet.hideFullscreen,pet.through};
+                bool[] values={pet.TopMost,pet.animated,pet.quiet,pet.eco,pet.hideFullscreen,pet.through,pet.crystals,pet.bottomRoam};
                 for(int i=0;i<values.Length;i++)options[i].Checked=values[i];
                 RefreshCompanionPage();
                 UpdateJournal();
@@ -239,6 +240,10 @@ partial class Pet {
             cards[0].PerformClick();
             if(scale.Value!=125 || !cards[0].Selected)throw new Exception("scale memory");
             alpha.Value=90;options[2].Checked=false;
+            options[6].Checked=false;options[7].Checked=true;
+            Rectangle workArea=pet.area;
+            if(pet.crystals || !pet.bottomRoam || pet.py!=workArea.Bottom)throw new Exception("desktop settings");
+            options[7].Checked=false;options[6].Checked=true;options[3].Checked=false;
         }
     }
 }

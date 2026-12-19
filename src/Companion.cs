@@ -89,7 +89,7 @@ partial class Pet {
         }
         if(breakMinutes==0 || away)return;
         if(dt>0 && dt<4)activeSeconds=Math.Min(activeSeconds+dt,breakMinutes*60);
-        if(activeSeconds<breakMinutes*60 || idleFor>=20 || pose!=0 || flight>0 || tossing || BubbleVisible)return;
+        if(activeSeconds<breakMinutes*60 || idleFor>=20 || pose!=0 || flight>0 || Sliding || tossing || BubbleVisible)return;
         activeSeconds=0;
         Act(1,2.2,false);
         Say(Pick(RestLines),12,true);

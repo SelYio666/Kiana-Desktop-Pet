@@ -59,7 +59,7 @@ partial class Pet {
     }
     void GreetByTime(DateTime local){
         if(!clockGreetings || !Visible || quiet || menu.Visible || pendingTap || held ||
-            sleep || pose!=0 || flight>0 || tossing || BubbleVisible || manualHidden || hiddenForFullscreen)return;
+            sleep || pose!=0 || flight>0 || Sliding || folded || tossing || BubbleVisible || manualHidden || hiddenForFullscreen)return;
         int slot=Slot(local);
         if(slot==lastSlot)return;
         lastSlot=slot;

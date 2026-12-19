@@ -38,6 +38,8 @@ partial class Pet {
     }
 
     int FrameInterval() {
+        if(folded)return 350;
+        if(Sliding || Sparkling)return eco?43:25;
         if(pendingTap || previousFrame!=null || flight>0 || Now<fxEnd || until>0)return 25;
         if(eco && Playing)return 83;
         if(Playing)return 20;
@@ -94,6 +96,7 @@ partial class Pet {
     }
 
     void Recover() {
+        folded=false;
         DismissBubble();
         SetThrough(false);
         StopMotion();
@@ -105,7 +108,7 @@ partial class Pet {
 
     void SetQuiet(bool value) {
         quiet=value;
-        if(value)DismissBubble();
+        if(value){DismissBubble();slideLength=0;crystalEnd=0;}
         if(value && autoSleeping)Rest(false);
         if(value && flight>0){StopMotion();Repaint();}
         next=Now+10+rnd.Next(12);
