@@ -16,26 +16,39 @@ function Write-AnimationResource {
     if (!(Test-Path -LiteralPath $inputFile)) { throw "Missing clip: $ClipName" }
     $frames = Join-Path $build $ClipName
     New-Item -ItemType Directory -Force -Path $frames | Out-Null
-    # Keep the alpha channel. The built-in VP9 decoder can discard it.
-    & $ffmpeg -nostdin -v error -y -c:v libvpx-vp9 -i $inputFile -an -vf 'format=rgba' (Join-Path $frames '%04d.png')
+    # Full chroma color and an independent lossless alpha plane. Both are decoded by .NET.
+    $mask = Join-Path $frames 'alpha.raw'
+    & $ffmpeg -nostdin -v error -y -c:v libvpx-vp9 -i $inputFile -an -vf 'format=rgba,format=yuvj444p' -c:v mjpeg -q:v 3 (Join-Path $frames '%04d.jpg') -an -vf 'format=rgba,alphaextract' -c:v rawvideo -pix_fmt gray -f rawvideo $mask
     if ($LASTEXITCODE -ne 0) { throw "Cannot decode $ClipName. FFmpeg must include libvpx-vp9." }
-    $list = @(Get-ChildItem -LiteralPath $frames -Filter '*.png' -File | Sort-Object Name)
     $expected = if ($ClipName -eq 'full-lift') { 28 } else { 107 }
-    if ($list.Count -ne $expected) { throw "$ClipName expected $expected frames, got $($list.Count)." }
+    $image = [Drawing.Image]::FromFile((Join-Path $frames '0001.jpg'))
+    try { $pixels = $image.Width * $image.Height } finally { $image.Dispose() }
+    if ((Get-Item $mask).Length -ne $pixels * $expected) { throw "$ClipName expected $expected frames." }
+    $alpha = [byte[]]::new($pixels)
     $dest = Join-Path $build "$ResourceName.bin"
+    $reader = [IO.File]::OpenRead($mask)
     $writer = [IO.BinaryWriter]::new([IO.File]::Create($dest))
     try {
-        $writer.Write([int]$list.Count)
-        foreach ($frame in $list) {
-            $png = [IO.File]::ReadAllBytes($frame.FullName)
-            $writer.Write([int]$png.Length)
-            $writer.Write($png)
+        $writer.Write([int]$expected)
+        for ($i=1; $i -le $expected; $i++) {
+            $jpg = [IO.File]::ReadAllBytes((Join-Path $frames ('{0:d4}.jpg' -f $i)))
+            if ($reader.Read($alpha,0,$pixels) -ne $pixels) { throw "Short mask at frame $i" }
+            $stream = [IO.MemoryStream]::new()
+            try {
+                $zip = [IO.Compression.DeflateStream]::new($stream,[IO.Compression.CompressionMode]::Compress,$true)
+                try { $zip.Write($alpha,0,$pixels) } finally { $zip.Dispose() }
+                $writer.Write([int]($jpg.Length + $stream.Length + 4))
+                $writer.Write([int]$jpg.Length)
+                $writer.Write($jpg)
+                $writer.Write($stream.ToArray())
+            } finally { $stream.Dispose() }
         }
-    } finally { $writer.Dispose() }
-    Write-Host "$ClipName  $($list.Count) frames"
+    } finally { $reader.Dispose(); $writer.Dispose() }
+    Write-Host "$ClipName  $expected frames"
     return "/resource:$dest,$ResourceName"
 }
 
+Add-Type -AssemblyName System.Drawing
 $resources = @()
 foreach ($name in 'poses','full','desk') {
     $resources += "/resource:$PSScriptRoot\assets\$name.png,$name"

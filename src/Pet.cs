@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:AssemblyTitle("琪亚娜 · 终焉之律者")]
-[assembly:AssemblyVersion("1.5.0.0")]
+[assembly:AssemblyVersion("1.6.0.0")]
 
 partial class Pet : Form {
     [StructLayout(LayoutKind.Sequential,Pack=1)] struct Blend { public byte op,flags,alpha,format; }
@@ -58,7 +58,8 @@ partial class Pet : Form {
     int form,pose,px,py,height,dir=1,taps;
     bool sleep,roam,through,held,drag,testing,petting,headHit;
     Point down,origin,lastTap;
-    double tapTime=-10;
+    bool pendingTap,pendingHead;
+    double tapDue;
     bool tossing,allowThrow=true;
     double vx,vy,ballX,ballY,lastStep;
     struct Sample {
@@ -123,7 +124,7 @@ partial class Pet : Form {
     static int Bound(int v,int low,int high){return Math.Max(low,Math.Min(v,high));}
     void ReadPreferences(string text){
             var a=text.Split(',');
-            if(a.Length<9)return;
+            if(a.Length<9)throw new InvalidDataException();
             var n=Array.ConvertAll(a,Int32.Parse);
             form=Bound(n[0],0,2);
             if(n.Length>=11){allowThrow=n[9]!=0;animated=n[10]!=0;}
@@ -138,8 +139,16 @@ partial class Pet : Form {
             px=n[4]; py=n[5]; roam=n[6]>0; TopMost=n[7]>0;
             area=Screen.FromPoint(new Point(px,py-1)).WorkingArea;
     }
+    string settingsWarning;
     void Restore(){
-        try{ReadPreferences(File.ReadAllText(config));}catch{}
+        if(!File.Exists(config))return;
+        try{ReadPreferences(File.ReadAllText(config));}
+        catch{
+            try{
+                ReadPreferences(File.ReadAllText(config+".bak"));
+                settingsWarning="设置文件无法读取，已从上一次备份恢复。";
+            }catch{settingsWarning="无法读取设置，暂时使用默认值。";}
+        }
     }
     string Preferences(){
         return String.Join(",",new int[]{form,perc[0],perc[1],perc[2],px,py,roam?1:0,
@@ -148,14 +157,19 @@ partial class Pet : Form {
     }
     void Save(){
         if(testing)return;
-        try{Directory.CreateDirectory(folder);
-            File.WriteAllText(config,Preferences());
-        }catch{}
+        try{
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(config+".tmp",Preferences());
+            if(File.Exists(config))File.Replace(config+".tmp",config,config+".bak");
+            else File.Move(config+".tmp",config);
+        }catch{
+            if(tray!=null)tray.ShowBalloonTip(4000,"未能保存设置","请检查本地设置目录权限和剩余空间。",ToolTipIcon.Warning);
+        }
     }
     int Half { get { return (int)(height*(form==0?.50:form==1?.37:.85))+2; } }
     void Clamp(){
         px=Bound(px,area.Left+Half,area.Right-Half);
-        py=Bound(py,area.Top+height+12,area.Bottom);
+        py=form==2?area.Bottom:Bound(py,area.Top+height+12,area.Bottom);
     }
     void ResizePet(){
         height=Math.Min((int)(basis[form]*perc[form]/100.0), Math.Min(area.Height-20,(int)(area.Width*.62)));
@@ -166,6 +180,7 @@ partial class Pet : Form {
         ResizePet();px=area.Right-Half-40;py=area.Bottom-(form==2?0:12);Clamp();
     }
     void StopMotion(){
+        surprised=false;pendingTap=false;
         autoSleeping=false;
         petting=false;actionStart=Now;tossing=false;flight=0;until=0;fxEnd=0;next=Now+10+rnd.Next(12);sleep=false;pose=0;
     }
@@ -175,7 +190,8 @@ partial class Pet : Form {
     }
     void ScaleBy(int value){
         DismissBubble();
-        StopMotion(); perc[form]=Bound(value,50,180);ResizePet();Repaint();SyncPanel();
+        if(!sleep)StopMotion();
+        perc[form]=Bound(value,50,180);ResizePet();Repaint();SyncPanel();
     }
     void Rest(bool value){
         DismissBubble();
@@ -214,7 +230,7 @@ partial class Pet : Form {
         if(enabled && tray!=null)tray.ShowBalloonTip(3000,"已开启鼠标穿透","双击任务栏托盘里的琪亚娜图标即可恢复互动。",ToolTipIcon.Info);
     }
 
-    // Each resource is a count followed by length-prefixed PNG frames.
+    // Frames store JPEG color and a separate deflated 8-bit opacity mask.
     // Index the compressed resources once and only decode the active frame.
     sealed class Clip : IDisposable {
         readonly BinaryReader reader;
@@ -244,9 +260,32 @@ partial class Pet : Form {
                 if(read==0)throw new EndOfStreamException();
                 offset+=read;
             }
-            using(var data=new MemoryStream(buffer,0,sizes[k],false))
-            using(var png=new Bitmap(data))return new Bitmap(png);
+            int color=BitConverter.ToInt32(buffer,0);
+            if(color<=0 || color>=sizes[k]-4)throw new InvalidDataException();
+            using(var data=new MemoryStream(buffer,4,color,false))
+            using(var jpeg=new Bitmap(data))
+            using(var mask=new MemoryStream(buffer,4+color,sizes[k]-4-color,false))
+            using(var zip=new System.IO.Compression.DeflateStream(mask,System.IO.Compression.CompressionMode.Decompress)){
+                int pixels=jpeg.Width*jpeg.Height;
+                if(alpha==null || alpha.Length!=pixels){
+                    alpha=new byte[pixels];rgba=new byte[pixels*4];
+                }
+                for(int n=0;n<pixels;){
+                    int count=zip.Read(alpha,n,pixels-n);
+                    if(count==0)throw new InvalidDataException("Short alpha mask");
+                    n+=count;
+                }
+                var bmp=new Bitmap(jpeg);
+                var bits=bmp.LockBits(new Rectangle(0,0,bmp.Width,bmp.Height),ImageLockMode.ReadWrite,PixelFormat.Format32bppArgb);
+                try{
+                    Marshal.Copy(bits.Scan0,rgba,0,rgba.Length);
+                    for(int i=0;i<pixels;i++)rgba[i*4+3]=alpha[i];
+                    Marshal.Copy(rgba,0,bits.Scan0,rgba.Length);
+                }finally{bmp.UnlockBits(bits);}
+                return bmp;
+            }
         }
+        static byte[] alpha,rgba; // All clips are decoded serially on the form thread.
         public void Dispose(){reader.Dispose();}
     }
     readonly Clip[] clips=new Clip[12];
@@ -254,7 +293,7 @@ partial class Pet : Form {
     int ActionCode {
         get{
             if(petting)return 1;
-            if(pose==2 && flight==0 && !tossing)return 2;
+            if(pose==2 && flight==0 && !tossing && !surprised)return 2;
             if(pose==3)return 3;
             return 0;
         }
@@ -286,7 +325,7 @@ partial class Pet : Form {
         return index<n?index:2*n-2-index;
     }
     Bitmap Sprite(){
-        Bitmap src=art[form][pose]; if(Playing){seq=IdleIndex();src=active.Get(seq);}
+        Bitmap src=art[form][pose]; if(Playing){src=active.Get(seq);}
         double factor=(double)height/src.Height;if(Playing)factor*=form==0?1.055:1.035;
         if(form==0 && pose==3)factor*=.79;
         if(form==0 && pose==4)factor*=.83;
@@ -362,8 +401,7 @@ partial class Pet : Form {
     }
     bool decorated;
     void Repaint(){
-        if(frame!=null)frame.Dispose();
-        frame=Sprite();decorated=false;if(Size!=frame.Size)SetBounds(px-frame.Width/2,py-frame.Height+1,frame.Width,frame.Height);
+        PrepareFrame();decorated=false;if(Size!=frame.Size)SetBounds(px-frame.Width/2,py-frame.Height+1,frame.Width,frame.Height);
         Position(true);
     }
     void Position(bool redraw){
@@ -375,9 +413,13 @@ partial class Pet : Form {
             if(until>now && now-start<.47)lift+=Math.Sin(Math.PI*(now-start)/.47)*height*.066;
         }
         var pt=new Point(px-frame.Width/2,Math.Max(area.Top-height/6,py-frame.Height+1-(int)Math.Round(lift)));
-        if(now<fxEnd){
+        if(previousFrame!=null && now>=fadeEnd)ClearFade();
+        if(previousFrame!=null || now<fxEnd){
             using(var b=(Bitmap)frame.Clone()){
-                using(var g=Graphics.FromImage(b))Shine(g,(now-fxEnd+.95)/.95);
+                using(var g=Graphics.FromImage(b)){
+                    if(previousFrame!=null)BlendPose(g,now);
+                    if(now<fxEnd)Shine(g,(now-fxEnd+.95)/.95);
+                }
                 PaintLayer(b,pt);decorated=true;
             }
         }else if(redraw||decorated){
@@ -385,7 +427,11 @@ partial class Pet : Form {
         }else if(Location!=pt)Location=pt;
     }
     void TickPet(){
-        if(!testing && !held && !menu.Visible && Now>=nextVisibilityCheck)CheckVisibility();
+        if(!testing && !held && !menu.Visible && Now>=nextVisibilityCheck){
+            if(restoreRequest!=null && restoreRequest.WaitOne(0))Recover();
+            CheckVisibility();
+        }
+        if(!held && pendingTap && Now>=tapDue)CommitTap();
         if(!testing)TickCompanion();
         if(menu.Visible || !Visible)return;
         if(held){
@@ -400,7 +446,7 @@ partial class Pet : Form {
             px=fromX+(int)Math.Round((toX-fromX)*(.5-.5*Math.Cos(t*Math.PI)));
             if(t>=1){StopMotion();Repaint();return;}
         }else if(until>0 && now>=until){StopMotion();Repaint();return;}
-        else if(!quiet && !sleep && until==0 && now>=next && !BubbleVisible){
+        else if(!quiet && !sleep && until==0 && now>=next && !BubbleVisible && !pendingTap){
             if(roam && form!=2 && rnd.Next(3)!=0) Fly();
             else if(rnd.Next(3)==0)Act(3,6,false);
             else Act(form==0 && rnd.Next(2)==0?5:1,1.65,false);
@@ -408,7 +454,17 @@ partial class Pet : Form {
         }
         if(Playing && IdleIndex()!=seq)Repaint();else Position(false);
     }
+    void CommitTap(){
+        if(!pendingTap)return;
+        pendingTap=false;
+        if(sleep||pose==3){Rest(false);Respond(WakeLines);}
+        else if(pendingHead)PetHead();
+        else {Act(form==0 && (++taps%2==0)?5:1,1.65,true);Respond(WaveLines);}
+    }
     void Press(Point p){
+        var size=SystemInformation.DoubleClickSize;
+        if(pendingTap && (Now>=tapDue || Math.Abs(p.X-lastTap.X)>size.Width ||
+            Math.Abs(p.Y-lastTap.Y)>size.Height))CommitTap();
         headHit=OnHead(p);samples.Clear();Track(p,Now);lastPoint=p;lastMove=Now;held=true;down=p;origin=new Point(px,py);drag=false;
     }
     void Motion(Point p){
@@ -427,21 +483,14 @@ partial class Pet : Form {
         if(!held)return;
         held=false;
         if(drag){
-            drag=false;tapTime=-10;
+            drag=false;pendingTap=false;
             if(TryToss(Now))return;
             if(Math.Abs(py-area.Bottom)<28)py=area.Bottom;
             StopMotion();Repaint();
         }else{
-            double now=Now;
-            var size=SystemInformation.DoubleClickSize;
-            if((now-tapTime)*1000<=SystemInformation.DoubleClickTime &&
-               Math.Abs(down.X-lastTap.X)<=size.Width && Math.Abs(down.Y-lastTap.Y)<=size.Height){
-                tapTime=-10;SetForm((form+1)%3);return;
-            }
-            lastTap=down;tapTime=now;
-            if(sleep||pose==3){Rest(false);Respond(WakeLines);}
-            else if(headHit)PetHead();
-            else {Act(form==0 && (++taps%2==0)?5:1,1.65,true);Respond(WaveLines);}
+            if(pendingTap){SetForm((form+1)%3);return;}
+            lastTap=down;pendingHead=headHit;pendingTap=true;
+            tapDue=Now+SystemInformation.DoubleClickTime/1000.0;timer.Interval=25;
         }
     }
     protected override void OnMouseDown(MouseEventArgs e){
@@ -452,7 +501,7 @@ partial class Pet : Form {
     protected override void OnMouseUp(MouseEventArgs e){
         if(testing)return;
         if(e.Button==MouseButtons.Left){ReleasePet();Capture=false;}
-        if(e.Button==MouseButtons.Right)menu.Show(Cursor.Position);
+        if(e.Button==MouseButtons.Right){pendingTap=false;menu.Show(Cursor.Position);}
     }
     protected override void OnMouseCaptureChanged(EventArgs e){if(!testing && held && !Capture)ReleasePet();}
     protected override void OnMouseWheel(MouseEventArgs e){if(!testing && !held)ScaleBy(perc[form]+Math.Sign(e.Delta)*10);}
@@ -478,7 +527,7 @@ partial class Pet : Form {
         actions.DropDownItems.Add(Item("摸摸头",PetHead));
         actions.DropDownItems.Add(Item("拎起来",delegate{Act(2,4.5,false);}));
         actions.DropDownItems.Add(Item("挥手",delegate{Act(1,2,true);Respond(WaveLines);}));
-        actions.DropDownItems.Add(Item("惊讶",delegate{Act(2,1.8,false);}));
+        actions.DropDownItems.Add(Item("惊讶",Surprise));
         if(form==0)actions.DropDownItems.Add(Item("比耶",delegate{Act(5,2,true);}));
         actions.DropDownItems.Add(Item("打个盹",delegate{Act(3,6,false);}));
         menu.Items.Add(actions);
@@ -523,24 +572,29 @@ partial class Pet : Form {
     }
     protected override void OnShown(EventArgs e){
         base.OnShown(e);Act(1,1.5,true);timer.Start();
+        if(tray!=null && settingsWarning!=null)
+            tray.ShowBalloonTip(4000,"琪亚娜桌宠",settingsWarning,ToolTipIcon.Warning);
     }
     protected override void OnFormClosed(FormClosedEventArgs e){
         DismissBubble();
         if(settings!=null)settings.Close();
         if(!testing){Save();Microsoft.Win32.SystemEvents.DisplaySettingsChanged-=Displays;}
         if(tray!=null){tray.Visible=false;tray.Dispose();}
+        ClearFrames();
         foreach(var item in clips)if(item!=null)item.Dispose();
         timer.Dispose();menu.Dispose();base.OnFormClosed(e);
     }
     void TestInteraction(){
         for(int j=0;j<3;j++){
-            SetForm(j);tapTime=-10;
+            SetForm(j);
             Point p=new Point(px,py-height/2);
-            Press(p);ReleasePet();Press(p);ReleasePet();
+            Press(p);ReleasePet();
+            if(!pendingTap || pose!=0)throw new Exception("premature single tap");
+            Press(p);ReleasePet();
             if(form!=(j+1)%3)throw new Exception("double click");
             SetForm(j);
             Point hair=new Point(px,py-(int)(height*.87));
-            Press(hair);ReleasePet();
+            Press(hair);ReleasePet();tapDue=Now-1;TickPet();
             if(!petting || ActionCode!=1 || !Playing)throw new Exception("head hit: "+j);
             Press(hair);Motion(new Point(hair.X-15,hair.Y));
             if(!drag || !Playing || ActionCode!=2)throw new Exception("lift: "+j);
@@ -548,9 +602,13 @@ partial class Pet : Form {
             if(drag || tossing || pose!=0)throw new Exception("release");
             Rest(true);
             if(!Playing || ActionCode!=3)throw new Exception("sleep clip: "+j);
-            Press(hair);ReleasePet();
+            ScaleBy(100);
+            if(!sleep)throw new Exception("resizing woke pet");
+            Press(hair);ReleasePet();CommitTap();
             if(sleep || pose!=0)throw new Exception("wake");
-            tapTime=-10;
+            Surprise();
+            if(Playing || !surprised)throw new Exception("surprise reused lift");
+            Rest(false);
             foreach(int index in new[]{3+j*3,4+j*3,5+j*3}){
                 var clip=clips[index];
                 using(var first=clip.Get(0))
@@ -593,9 +651,10 @@ partial class Pet : Form {
                     g.InterpolationMode=InterpolationMode.HighQualityBicubic;
                     g.DrawImage(frame,rect);
                 }
-                Rest(false);Press(new Point(px,py));ReleasePet();if(pose!=1)throw new Exception("tap");
+                Rest(false);Press(new Point(px,py));ReleasePet();CommitTap();if(pose!=1)throw new Exception("tap");
                 Press(new Point(px,py));Motion(new Point(px-60,py-60));if(pose!=2)throw new Exception("drag");
-                ReleasePet();Rest(true);if(pose!=3)throw new Exception("sleep");
+                ReleasePet();if(j==2 && py!=area.Bottom)throw new Exception("floating desk");
+                Rest(true);if(pose!=3)throw new Exception("sleep");
                 Rest(false);Fly();if(j!=2&&flight<=0)throw new Exception("fly");
                 SetThrough(true);if((GetWindowLong(Handle,-20)&32)==0)throw new Exception("pass through");
                 SetThrough(false);
@@ -647,10 +706,17 @@ partial class Pet : Form {
             }catch(Exception error){File.WriteAllText("live-error.txt",error.ToString());Environment.ExitCode=1;tick.Stop();Close();}
         };tick.Start();Application.Run(this);
     }
+    static System.Threading.EventWaitHandle restoreRequest;
     [STAThread] static void Main(string[] args){
         SetProcessDPIAware();Application.EnableVisualStyles();
         bool live=args.Length==1 && args[0]=="--window-test"; bool test=live || (args.Length==1 && args[0]=="--check");
         try{
+            if(!test){
+                bool first;
+                restoreRequest=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,
+                    @"Local\SelYio666.KianaDesktopPet.Show",out first);
+                if(!first){restoreRequest.Set();return;}
+            }
             using(var pet=new Pet(test)){
                 if(live)pet.WindowTest();else if(test)pet.Check();else Application.Run(pet);
             }
@@ -658,6 +724,6 @@ partial class Pet : Form {
             if(test)File.WriteAllText("test-error.txt",ex.ToString());
             else MessageBox.Show(ex.Message,"琪亚娜桌宠");
             Environment.ExitCode=1;
-        }
+        }finally{if(restoreRequest!=null)restoreRequest.Dispose();}
     }
 }

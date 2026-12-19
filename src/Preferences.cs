@@ -38,7 +38,7 @@ partial class Pet {
     }
 
     int FrameInterval() {
-        if(flight>0 || Now<fxEnd || until>0)return 25;
+        if(pendingTap || previousFrame!=null || flight>0 || Now<fxEnd || until>0)return 25;
         if(eco && Playing)return 83;
         if(Playing)return 20;
         return form==2?250:90;
@@ -47,6 +47,7 @@ partial class Pet {
     void ApplyVisibility(bool fullscreen) {
         hiddenForFullscreen=hideFullscreen && fullscreen;
         if(manualHidden || hiddenForFullscreen) {
+            pendingTap=false;
             DismissBubble();
             if(Visible)Hide();
             timer.Interval=manualHidden?1000:450;

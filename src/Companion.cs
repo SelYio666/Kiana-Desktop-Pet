@@ -66,7 +66,7 @@ partial class Pet {
         if(napMinutes==0 && breakMinutes==0 && !autoSleeping)return;
         double dt=previousSample<0?0:now-previousSample;
         previousSample=now;
-        bool paused=quiet || !Visible || held || menu.Visible || manualHidden || hiddenForFullscreen;
+        bool paused=quiet || !Visible || held || pendingTap || menu.Visible || manualHidden || hiddenForFullscreen;
         if(!paused){
             double idleFor=SecondsIdle();
             if(idleFor>=0)AdvanceCompanion(idleFor,dt);
