@@ -13,14 +13,20 @@ New-Item -ItemType Directory -Force -Path $build,$out | Out-Null
 function Write-AnimationResource {
     param([string]$ClipName, [string]$ResourceName)
     $inputFile = Join-Path $PSScriptRoot "assets\animations\$ClipName.webm"
+    $extra = $ClipName -match '-(cat|heart)$'
+    $decoder = @('-c:v','libvpx-vp9')
+    if ($extra) {
+        $inputFile = Join-Path $PSScriptRoot "android\movies\$ClipName.webp"
+        $decoder = @()
+    }
     if (!(Test-Path -LiteralPath $inputFile)) { throw "Missing clip: $ClipName" }
     $frames = Join-Path $build $ClipName
     New-Item -ItemType Directory -Force -Path $frames | Out-Null
     # Full chroma color and an independent lossless alpha plane. Both are decoded by .NET.
     $mask = Join-Path $frames 'alpha.raw'
-    & $ffmpeg -nostdin -v error -y -c:v libvpx-vp9 -i $inputFile -an -vf 'format=rgba,format=yuvj444p' -c:v mjpeg -q:v 3 (Join-Path $frames '%04d.jpg') -an -vf 'format=rgba,alphaextract' -c:v rawvideo -pix_fmt gray -f rawvideo $mask
+    & $ffmpeg -nostdin -v error -y @decoder -i $inputFile -an -vf 'format=rgba,format=yuvj444p' -c:v mjpeg -q:v 3 (Join-Path $frames '%04d.jpg') -an -vf 'format=rgba,alphaextract' -c:v rawvideo -pix_fmt gray -f rawvideo $mask
     if ($LASTEXITCODE -ne 0) { throw "Cannot decode $ClipName. FFmpeg must include libvpx-vp9." }
-    $expected = if ($ClipName -eq 'full-lift') { 28 } else { 107 }
+    $expected = if ($extra) { 80 } elseif ($ClipName -eq 'full-lift') { 28 } else { 107 }
     $image = [Drawing.Image]::FromFile((Join-Path $frames '0001.jpg'))
     try { $pixels = $image.Width * $image.Height } finally { $image.Dispose() }
     if ((Get-Item $mask).Length -ne $pixels * $expected) { throw "$ClipName expected $expected frames." }
@@ -56,7 +62,7 @@ foreach ($name in 'poses','full','desk','q-reactions','full-reactions','desk-rea
 $icon = Join-Path $PSScriptRoot 'assets\Kiana.ico'
 $resources += "/resource:$icon,crown"
 foreach ($shape in 'q','full','desk') {
-    foreach ($action in 'idle','pat','lift','sleep') {
+    foreach ($action in 'idle','pat','lift','sleep','heart','cat') {
         $clip = "$shape-$action"
         $resource = $clip
         if ($action -eq 'idle') {

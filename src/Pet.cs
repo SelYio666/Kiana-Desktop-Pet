@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:AssemblyTitle("琪亚娜 · 终焉之律者")]
-[assembly:AssemblyVersion("1.11.0.0")]
+[assembly:AssemblyVersion("1.12.0.0")]
 
 partial class Pet : Form {
     [StructLayout(LayoutKind.Sequential,Pack=1)] struct Blend { public byte op,flags,alpha,format; }
@@ -304,7 +304,7 @@ partial class Pet : Form {
         static byte[] alpha,rgba; // All clips are decoded serially on the form thread.
         public void Dispose(){reader.Dispose();}
     }
-    readonly Clip[] clips=new Clip[12];
+    readonly Clip[] clips=new Clip[18];
     double actionStart;
     int ActionCode {
         get{
@@ -316,6 +316,8 @@ partial class Pet : Form {
     }
     Clip active {
         get {
+            if(Reacting && CurrentReaction==Reaction.Heart)return clips[12+2*form];
+            if(DoingDaily && Activity==Daily.Cat)return clips[13+2*form];
             int a=ActionCode;
             if(a!=0)return clips[3+form*3+(a-1)];
             return animated && pose==0?idle:null;
@@ -327,7 +329,7 @@ partial class Pet : Form {
     bool animated=true;
     bool Playing {get{return active!=null;}}
     void LoadIdle(){
-        string[] names={"idle","fullidle","deskidle","q-pat","q-lift","q-sleep","full-pat","full-lift","full-sleep","desk-pat","desk-lift","desk-sleep"};
+        string[] names={"idle","fullidle","deskidle","q-pat","q-lift","q-sleep","full-pat","full-lift","full-sleep","desk-pat","desk-lift","desk-sleep","q-heart","q-cat","full-heart","full-cat","desk-heart","desk-cat"};
         for(int i=0;i<names.Length;i++){
             Stream stream=Resource(names[i]);
             if(stream!=null)clips[i]=new Clip(stream);
@@ -335,6 +337,10 @@ partial class Pet : Form {
     }
     int IdleIndex(){
         int n=active.Count;
+        if(DoingDaily || Reacting){
+            int f=Math.Max(0,(int)((Now-start)*18));
+            return Reacting?Math.Min(n-1,f):f%n;
+        }
         int tick=Math.Max(0,(int)((Now-(ActionCode==0?idleStart:actionStart))*24));
         if(petting)return Math.Min(n-1,tick);
         int index=tick%(n*2-2);

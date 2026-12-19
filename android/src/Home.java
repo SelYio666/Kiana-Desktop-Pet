@@ -15,6 +15,7 @@ import java.util.Random;
 public final class Home extends Activity implements PetView.Host {
     private static final int INK=0xff302847,PURPLE=0xff6744b9,MUTED=0xff6e6683,PAPER=0xfff9f7ff;
     static Home current;
+    private ScrollView screen;
     private SharedPreferences prefs;
     private PetView pet;
     private TextView launch,note,gameScore,gameLine;
@@ -65,7 +66,7 @@ public final class Home extends Activity implements PetView.Host {
         getWindow().setStatusBarColor(0xff292554);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
+        ScrollView scroll=screen=new ScrollView(this);scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setBackgroundColor(0xff292554);
         if(Build.VERSION.SDK_INT>=30)scroll.setOnApplyWindowInsetsListener((v,w)->{
@@ -74,13 +75,13 @@ public final class Home extends Activity implements PetView.Host {
         });
         LinearLayout root=stack(false);root.setGravity(Gravity.TOP);root.setBackgroundColor(PAPER);
         scroll.addView(root,new ScrollView.LayoutParams(-1,-2));
-        int hero=Math.max(270,Math.min(382,(int)(getResources().getConfiguration().screenHeightDp*.425f)));
+        int hero=Math.max(270,Math.min(361,(int)(getResources().getConfiguration().screenHeightDp*.395f)));
         FrameLayout stage=new FrameLayout(this);
         line(root,stage,hero,0);
         stage.addView(new Sky(this),new FrameLayout.LayoutParams(-1,-1));
         TextView name=label("琪亚娜",23,Color.WHITE,true);
         place(stage,name,-2,42,Gravity.LEFT|Gravity.TOP,21,9);
-        TextView caption=label("终焉之律者",12,0xffe4dcff,false);
+        TextView caption=label("终焉  /  相伴日常",12,0xffe4dcff,false);
         place(stage,caption,-2,27,Gravity.LEFT|Gravity.TOP,22,46);
         TextView help=label("手势说明",13,Color.WHITE,false);help.setBackground(shape(0x28ffffff,20));
         help.setOnClickListener(v->help());
@@ -122,7 +123,139 @@ public final class Home extends Activity implements PetView.Host {
         super.onSaveInstanceState(b);b.putInt("player",player);b.putInt("kiana",kiana);
         b.putInt("tab",tab);b.putBoolean("needGrant",needGrant);
     }
+    public void resize(float scale){}
+    private final Runnable refreshClock=this::updateClock;
+    private TextView clockLabel,pinLabel;
+    private void updateClock(){
+        main.removeCallbacks(refreshClock);
+        if(current==this&&tab==1&&clockLabel!=null){
+            clockLabel.setText("专注  "+Life.left(prefs,"focus")+"      喝水  "+Life.left(prefs,"water"));
+            main.postDelayed(refreshClock,1000);
+        }
+    }
+    private void times(boolean focus){
+        String key=focus?"focus":"water";
+        int[] mins=focus?new int[]{1,15,25,45,0}:new int[]{1,30,45,60,0};
+        String[] items=new String[mins.length];
+        for(int i=0;i<mins.length;i++)items[i]=mins[i]==0?"取消提醒":(focus?"专注 ":"每隔 ")+mins[i]+" 分钟";
+        new AlertDialog.Builder(this).setTitle(focus?"专注番茄钟":"喝水提醒").setItems(items,(d,i)->{
+            if(!focus)prefs.edit().putInt("waterMins",mins[i]).apply();
+            Life.timer(prefs,key,mins[i]);updateClock();screen.smoothScrollTo(0,0);
+            say(mins[i]==0?"已取消提醒":"在应用或悬浮窗中提醒你");
+        }).show();
+    }
+    private void library(boolean album){
+        int mask=prefs.getInt("seen",0);
+        String[] names=Life.NAMES.clone();
+        if(!Archive.has(this,PetView.TYPES[pet.form]+"-yawn.webp")){
+            new AlertDialog.Builder(this).setTitle("动作剧场").setMessage("基础包保留原版动作。请到设置底部导入离线资源包，解锁衣柜和十二个新动作。")
+            .setPositiveButton("选择资源包",(d,i)->files(43)).setNegativeButton("返回",null).show();return;
+        }
+        String heading=album?"回忆相册 · "+Integer.bitCount(mask)+" / 12":"动作剧场 · "+PetView.NAMES[pet.form];
+        LinearLayout grid=stack(false);grid.setPadding(dp(10),dp(8),dp(10),dp(6));
+        ScrollView container=new ScrollView(this);container.addView(grid);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(heading).setView(container).setNegativeButton("返回",null).create();
+        for(int r=0;r<4;r++){
+            LinearLayout row=stack(true);line(grid,row,102,7);
+            for(int k=0;k<3;k++){
+                int id=r*3+k;boolean played=(mask&(1<<id))!=0;
+                LinearLayout slot=stack(false);slot.setBackground(shape(played?0xffebe5ff:0xfff7f5fc,15));
+                if(!album||played){
+                    ImageView preview=new ImageView(this);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    String file=PetView.TYPES[pet.form]+"-"+Life.KEYS[id]+".preview.webp";
+                    try(java.io.InputStream in=getAssets().open(file)){
+                        preview.setImageBitmap(BitmapFactory.decodeStream(in));
+                    }catch(Exception e){preview.setImageBitmap(PetView.picture(this,"q-mini"));}
+                    line(slot,preview,68,4);
+                }else line(slot,label("◇",26,0xffaa95d6,false),68,4);
+                line(slot,label(album&&!played?"未收集":names[id],13,played?PURPLE:INK,true),26,0);
+                slot.setOnClickListener(v->{
+                    if(album&&!played){dialog.setTitle("在动作剧场点播即可收集");return;}
+                    dialog.dismiss();screen.smoothScrollTo(0,0);pet.special(id,true);
+                });cell(row,slot,3);
+            }
+        }
+        dialog.show();
+    }
+    private void wardrobe(){
+        if(!Archive.has(this,"wardrobe.png")){say("请先在设置里导入资源包");return;}
+        LinearLayout col=stack(false);col.setPadding(dp(14),dp(10),dp(14),dp(10));
+        TextView info=label("三种形态都能换装，互动时暂时换回原装",13,MUTED,false);
+        line(col,info,-2,2);
+        AlertDialog dlg=new AlertDialog.Builder(this).setTitle("衣柜 · "+Life.WEAR[Life.outfit(prefs)]).setNegativeButton("返回",null).create();
+        for(int n=0;n<2;n++){
+            LinearLayout row=stack(true);line(col,row,145,9);
+            for(int k=n*3;k<n*3+3;k++){
+                int id=k;LinearLayout slot=stack(false);
+                slot.setBackground(shape(id==Life.outfit(prefs)?0xffe6dcff:0xfff7f4fc,14));
+                ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                icon.setImageBitmap(id==0?PetView.picture(this,"q-base"):Life.costume(this,0,id));
+                line(slot,icon,103,5);line(slot,label(Life.WEAR[id],12,PURPLE,true),30,2);
+                slot.setOnClickListener(v->{
+                    prefs.edit().putInt("wear",id).putBoolean("pajamas",false).apply();
+                    pet.idle();screen.smoothScrollTo(0,0);say("换上了"+Life.WEAR[id]);dlg.dismiss();
+                });cell(row,slot,3);
+            }
+        }
+        Switch s=new Switch(this);s.setText("夜间自动换睡衣");s.setChecked(prefs.getBoolean("pajamas",false));
+        s.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean("pajamas",on).apply();pet.idle();});
+        line(col,s,48,4);ScrollView inner=new ScrollView(this);inner.addView(col);dlg.setView(inner);dlg.show();
+    }
+    private void gifts(){
+        new AlertDialog.Builder(this).setTitle("今天送她什么？").setItems(Life.GIFTS,(d,i)->{
+            screen.smoothScrollTo(0,0);pet.gift(i);
+        }).show();
+    }
+    private void calendar(){
+        TextView report=label(Life.report(prefs),14,INK,false);
+        report.setTypeface(Typeface.MONOSPACE);report.setPadding(dp(16),dp(12),dp(16),dp(16));
+        ScrollView s=new ScrollView(this);s.addView(report);
+        new AlertDialog.Builder(this).setTitle("相伴日历").setView(s).setPositiveButton("知道了",null)
+         .setNeutralButton("生日设置",(d,i)->{
+            java.util.Calendar cal=java.util.Calendar.getInstance();
+            DatePickerDialog date=new DatePickerDialog(this,(view,y,m,day)->{
+                prefs.edit().putString("birthday",String.format(java.util.Locale.US,"%02d%02d",m+1,day)).apply();
+                say("已记住 "+(m+1)+" 月 "+day+" 日");
+            },2000,cal.get(java.util.Calendar.MONTH),cal.get(java.util.Calendar.DAY_OF_MONTH));
+            date.setTitle("生日 · 仅保存月和日");date.setButton(-3,"清除",(dialog,which)->prefs.edit().remove("birthday").apply());date.show();
+         }).show();
+    }
+    private void files(int mode){
+        Intent intent=new Intent(mode==41?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mode==41?"application/json":"*/*");
+        if(mode==41)intent.putExtra(Intent.EXTRA_TITLE,"Kiana-"+Life.today()+".json");
+        try{startActivityForResult(intent,mode);}catch(ActivityNotFoundException e){say("请先安装系统文件选择器");}
+    }
+    private static final java.util.concurrent.ExecutorService io=java.util.concurrent.Executors.newSingleThreadExecutor();
+    protected void onActivityResult(int mode,int result,Intent data){
+        super.onActivityResult(mode,result,data);
+        if(result!=RESULT_OK||data==null||data.getData()==null||mode<41||mode>43)return;
+        Uri uri=data.getData();
+        Runnable run=()->{
+            say(mode==43?"正在检查资源包…":"正在处理存档…");
+            io.execute(()->{
+                String msg;
+                try{
+                    if(mode==41){Archive.save(this,uri);msg="存档已导出";}
+                    else if(mode==42){Archive.restore(this,uri);msg="已恢复存档";}
+                    else msg="已导入 "+Archive.install(this,uri)+" 项资源";
+                }catch(Exception e){msg="操作失败，请检查文件格式和可用空间";}
+                String text=msg;
+                main.post(()->{if(!isDestroyed()&&!isFinishing()){if(current==this){pet.activate();changed();select(tab);screen.smoothScrollTo(0,0);}say(text);}});
+            });
+        };
+        if(mode==41)run.run();
+        else new AlertDialog.Builder(this).setTitle(mode==42?"覆盖现有成长记录？":"安装资源包？")
+            .setMessage(mode==42?"将替换好感度、相伴日历、成就、形态及衣服。建议先导出备份。":"只导入可信来源的 ZIP。包内的同名动作会替换本机版本。")
+            .setNegativeButton("返回",null).setPositiveButton("继续",(d,i)->run.run()).show();
+    }
+    private void section(String s){
+        TextView t=label(s,16,PURPLE,true);t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        line(content,t,38,12);
+    }
     public void changed(){
+        if(pinLabel!=null)pinLabel.setText(pet.pinned?"解除保持":"保持动作");
         updateJournal();
         for(int i=0;i<3;i++){
             boolean on=i==pet.form;
@@ -132,6 +265,7 @@ public final class Home extends Activity implements PetView.Host {
         }
     }
     public void say(String text){
+        if(screen.getScrollY()>dp(265))screen.smoothScrollTo(0,0);
         note.removeCallbacks(clearNote);note.setText(text);note.setVisibility(View.VISIBLE);
         note.postDelayed(clearNote,2200);
     }
@@ -146,11 +280,11 @@ public final class Home extends Activity implements PetView.Host {
     }
     private void help(){
         new AlertDialog.Builder(this).setTitle("怎么和琪亚娜玩？")
-            .setMessage("轻点头顶摸摸头，点身体打招呼。隔一秒连点三次，她会害羞或鼓脸。鼓脸后八秒内喂饭团，她会回你一个比心。\n\n双击切换形态。悬浮时拖动可以挪位置，长按打开菜单，能收成头像或关闭。轻点头像展开。\n\n开启悬浮后，回到桌面或其他应用就能看到她。回到这里时会暂时收起。")
+            .setMessage("轻点头顶摸摸头，点身体打招呼。隔一秒连点三次，她会害羞或鼓脸。鼓脸后八秒内喂饭团，她会回你一个比心。\n\n双击切换形态。悬浮时双指缩放，拖动到边缘会收起，轻点头像展开。长按打开菜单。日常里可保持动作，手记里可设置生日。\n\n开启悬浮后，回到桌面或其他应用就能看到她。回到这里时会暂时收起。")
             .setPositiveButton("知道了",null).show();
     }
     private void select(int index){
-        main.removeCallbacks(tick);
+        main.removeCallbacks(tick);main.removeCallbacks(refreshClock);
         tab=index;content.removeAllViews();
         for(int i=0;i<tabs.length;i++){
             tabs[i].setBackground(shape(i==tab?0xffe9dfff:0,15));
@@ -161,10 +295,18 @@ public final class Home extends Activity implements PetView.Host {
             shortcuts(new String[]{"摸摸头","挥手","睡觉","叫醒"},i->{
                 if(i==0)pet.tap(true);else if(i==1)pet.tap(false);else pet.sleep(i==2);
             });
+            shortcuts(new String[]{"动作剧场","换装","送礼物"},i->{if(i==0)library(false);else if(i==1)wardrobe();else gifts();});
         }else if(tab==1){
             tiles(PetView.DAILY,"daily",0);
-            TextView prompt=label("点她的身体，看看她会怎么回应。",14,MUTED,false);
-            prompt.setOnClickListener(v->pet.answer());line(content,prompt,48,8);
+            LinearLayout options=stack(true);line(content,options,46,9);
+            pinLabel=label(pet.pinned?"解除保持":"保持动作",14,PURPLE,true);
+            pinLabel.setOnClickListener(v->pet.pin());pinLabel.setBackground(shape(0xffeee9fc,14));cell(options,pinLabel,3);
+            TextView prompt=label("听她回应",14,PURPLE,true);prompt.setBackground(shape(0xffeee9fc,14));
+            prompt.setOnClickListener(v->{if(pet.day>=0)pet.answer();else say("先点一个日常动作吧");});cell(options,prompt,3);
+            section("此刻  ·  "+Life.routine(Life.hour()));
+            clockLabel=label("",14,INK,true);line(content,clockLabel,34,0);updateClock();
+            shortcuts(new String[]{"番茄钟","喝水提醒"},i->times(i==0));
+            line(content,label("仅在应用或悬浮窗可见时提醒，锁屏后顺延。",12,MUTED,false),44,5);
         }else if(tab==2){
             gameScore=label("",18,INK,true);line(content,gameScore,33,0);
             gameLine=label("",14,MUTED,false);line(content,gameLine,32,0);
@@ -174,16 +316,24 @@ public final class Home extends Activity implements PetView.Host {
         }else if(tab==3){
             journal();
         }else{
+            section("悬浮陪伴");
             slider("悬浮大小","size",86,220,142," dp");
             slider("不透明度","opacity",35,100,100,"%");
+            option("拖到边缘自动吸附","snap");option("吸附时只露半个头像","peek");
+            option("悬浮台词气泡","bubble");option("横屏自动缩小","landscape");
+            option("沿屏幕底部漫游","roam");option("闲置 30 秒后省电","eco");
+            section("生活与动画");option("作息、节日与电量互动","routine");
             option("动态待机","motion");option("偶尔做日常动作","auto");
-            option("连续动画 · 比心和抱猫","movies");option("爱心与星光特效","effects");
+            option("连续互动动画","movies");option("爱心与星光特效","effects");
             shortcuts(new String[]{"重置悬浮位置","手势说明"},i->{
                 if(i==0){prefs.edit().remove("x").remove("y").apply();
                     if(FloatPet.active!=null)FloatPet.active.resetPosition();say("已重置到右下方");}
                 else help();
             });
-            line(content,label("安卓预览版 0.2.0   ·   离线运行   ·   非官方同人",12,MUTED,false),40,10);
+            section("离线资源与迁移");
+            line(content,label("可用 "+Archive.installed(this)+" / 36 段扩展动画 · 存档不含素材",13,MUTED,false),30,0);
+            shortcuts(new String[]{"导出存档","恢复存档","导入资源包"},i->files(41+i));
+            line(content,label("安卓 1.0 Beta 1   ·   离线运行   ·   非官方同人",12,MUTED,false),40,10);
         }
     }
     private final Runnable tick=this::updateJournal;
@@ -204,6 +354,7 @@ public final class Home extends Activity implements PetView.Host {
         reward=label("",13,PURPLE,false);reward.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         line(card,reward,28,2);
         shortcuts(new String[]{"和她击掌","送个比心"},i->{if(i==0)pet.highFive();else pet.react(0);});
+        shortcuts(new String[]{"相伴日历","回忆相册","送礼物"},i->{if(i==0)calendar();else if(i==1)library(true);else gifts();});
         option("记录好感度和心情","bond");
         updateJournal();
     }
@@ -215,9 +366,9 @@ public final class Home extends Activity implements PetView.Host {
         int goal=max?Bond.MAX:Bond.MARKS[l+1];
         title.setText("Lv. "+(l+1)+"   "+Bond.TITLES[l]);
         mood.setText(!b.enabled()?b.mood():"心情 · "+(pet.asleep?"熟睡":b.mood()));
-        progress.setText("好感度   "+points+" / "+goal+(b.enabled()&&!max?"     每 20 秒最多 +1":""));
+        progress.setText("好感度   "+points+" / "+goal+(b.enabled()&&!max?"     每日最多 +12":""));
         meter.setMax(goal);meter.setProgress(points);
-        reward.setText(!b.enabled()?"已保留进度，重新开启后继续记录":max?"已解锁全部奖励 · 星光与爱心":
+        reward.setText(!b.enabled()?"已保留进度，重新开启后继续记录":max?"已解锁全部奖励 · 彩虹星愿":
             "再得 "+(goal-points)+" 点解锁「"+Bond.REWARDS[l+1]+"」");
         main.removeCallbacks(tick);
         if(current==this && b.enabled())main.postDelayed(tick,1000);
@@ -274,10 +425,10 @@ public final class Home extends Activity implements PetView.Host {
     }
     private void option(String name,String key){
         Switch s=new Switch(this);s.setText(name);s.setTextSize(15);s.setTextColor(INK);
-        s.setChecked(prefs.getBoolean(key,true));
+        s.setChecked(prefs.getBoolean(key,!key.equals("roam")&&!key.equals("eco")));
         s.setOnCheckedChangeListener((b,on)->{
             prefs.edit().putBoolean(key,on).apply();
-            if(key.equals("bond"))updateJournal();else pet.idle();
+            if(key.equals("bond"))updateJournal();else if(!pet.pinned&&!pet.asleep)pet.idle();
         });
         line(content,s,48,0);
     }
@@ -328,7 +479,7 @@ public final class Home extends Activity implements PetView.Host {
     protected void onStart(){
         super.onStart();current=this;FloatPet.homeVisible=true;
         if(FloatPet.active!=null)FloatPet.active.sync();
-        pet.activate();refresh();updateJournal();
+        pet.activate();refresh();updateJournal();updateClock();Life.visit(pet);
     }
     protected void onResume(){
         super.onResume();
@@ -346,7 +497,7 @@ public final class Home extends Activity implements PetView.Host {
             if(FloatPet.active!=null)FloatPet.active.sync();
         }
         main.removeCallbacks(tick);
-        pet.deactivate();super.onStop();
+        main.removeCallbacks(refreshClock);pet.deactivate();super.onStop();
     }
     protected void onDestroy(){main.removeCallbacksAndMessages(null);super.onDestroy();}
 }

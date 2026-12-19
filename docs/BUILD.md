@@ -2,7 +2,7 @@
 
 ## 编译
 
-使用 64 位 Windows 10 或 11、.NET Framework 4.8、Windows PowerShell 5.1 或 PowerShell 7。将支持 libvpx-vp9 的 FFmpeg 加入 PATH，预留 1 GB 空间。在可写目录中执行
+使用 64 位 Windows 10 或 11、.NET Framework 4.8、Windows PowerShell 5.1 或 PowerShell 7。将支持 libvpx-vp9 和动画 WebP 解码的 FFmpeg 9 加入 PATH，预留 3 GB 空间。在可写目录中执行
 
 ```powershell
 git clone https://github.com/SelYio666/Kiana-Desktop-Pet.git
@@ -11,6 +11,8 @@ Set-Location Kiana-Desktop-Pet
 ```
 
 脚本从 Windows 的 .NET Framework 目录调用 C# 编译器。它在 `build/` 中解码动画并写入中间文件，再将图集、图标和动画嵌入 `dist/Kiana-Desktop-Pet.exe`。构建和运行都不调用视频生成服务。发布版没有代码签名。
+
+Windows 1.12 还会读取 `android/movies` 下六个透明动画。每个动作 80 帧，按每秒 18 帧播放。比心单次播放，抱猫循环播放。
 
 ## 测试
 

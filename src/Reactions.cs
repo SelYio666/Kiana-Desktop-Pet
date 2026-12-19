@@ -43,7 +43,7 @@ partial class Pet {
         bool peace=kind==Reaction.Snack && bonding && !sleep && mood==4 && Now-lastContact<=8 &&
             (lastKind==1 || lastKind==3+(int)Reaction.Pout);
         if(!fromStreak)Contact(3+index,Now,ReactionMoods[index]);
-        Act(ReactionBase+2*index,kind==Reaction.Snack?3.2:2.65,false);
+        Act(ReactionBase+2*index,kind==Reaction.Heart?4.45:kind==Reaction.Snack?3.2:2.65,false);
         makeUp=peace;
         timer.Interval=FrameInterval();
         switch(kind){
@@ -56,7 +56,7 @@ partial class Pet {
     void EndAction(){
         if(makeUp && bonding && Reacting && CurrentReaction==Reaction.Snack){
             PulseMood(7);
-            Act(ReactionBase,2.4,false);
+            Act(ReactionBase,4.45,false);
             Respond(MakeUpLines);
         }else{StopMotion();Repaint();}
     }

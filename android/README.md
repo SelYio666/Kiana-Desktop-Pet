@@ -1,38 +1,28 @@
-# 琪亚娜桌宠 · Android 预览版 0.2.0
+# 琪亚娜桌宠 · Android 1.0 Beta 1
 
-[下载安卓 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v0.2.0/Kiana-Pet-Android.apk) · [预览版说明与校验值](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/tag/android-v0.2.0)
+[完整版 APK · 115 MiB](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v1.0.0-beta.1/Kiana-Pet-Android.apk) · [基础版 APK · 64 MiB](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v1.0.0-beta.1/Kiana-Pet-Lite.apk) · [离线扩展包 · 51 MiB](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v1.0.0-beta.1/Kiana-Offline-Pack.zip)
 
-面向 Android 9 及以上，已在 Android 15 模拟器测试。无需账号或网络连接。桌宠使用原生 Java 和 Android 系统组件，沿用 Windows 版角色素材。项目为非官方同人作品。
+支持 Android 9 及以上。0.1 和 0.2 用户直接覆盖安装。两个 APK 共用签名、包名和本地数据。完整版已经带有全部资源，基础版可以在「设置 → 导入资源包」中直接选 ZIP，不用解压。应用离线运行，无需 Key。
 
-<img src="docs/home.png" width="235" alt="应用内互动界面"> <img src="docs/cat.png" width="235" alt="抱橘猫"> <img src="docs/journal.png" width="235" alt="相伴手记">
+<img src="docs/stage.png" width="235" alt="动作剧场"> <img src="docs/closet.png" width="235" alt="衣柜"> <img src="docs/beta.png" width="235" alt="抱枕入睡">
 
-## 新动作和手记
+## 开始陪伴
 
-- 0.1.0 用户直接覆盖安装即可。三种形态都能在「互动」里比心，在「日常」里抱橘猫。也可以长按悬浮角色，从菜单直接点播。
-- 打开「手记」可击掌、送比心或查看心情。主动互动每 20 秒最多获得 1 点好感度，冷却中仍会回应。自动日常不加分，心情在 45 秒后恢复自在。
-- 好感度达到 5、15、30、60 点时依次解锁挥手时的专属问候、双倍爱心、紫晶星光和混合特效。关闭手记里的记录开关会保留当前进度。
-- 在「设置」里可以分别关闭比心和抱猫的连续动画、爱心与星光特效。关闭连续动画后使用两帧姿势图。
+1. 应用内可直接互动。点「开启悬浮陪伴」并允许在其他应用上层显示，回桌面后即可见到她。回到本应用、锁屏或熄屏时暂停显示。
+2. 单击头顶摸头，点身体打招呼。连续轻点三次会害羞或跺脚，鼓脸后 8 秒内喂饭团会收到比心。双击切换形态。长按打开互动菜单。
+3. 拖动可移动角色，双指缩放可调整大小。放到左右边缘时会吸附并收成半个头像，轻点展开。设置中可以分别关闭吸附、半隐藏、气泡和横屏缩小。
+4. 底部漫游和闲置省电按需开启。Q 版和全身用迈步图集，半身沿底边移动。开启省电后，闲置 30 秒转为静态待机并暂停漫游和随机活动。长按菜单、通知或应用主按钮可关闭悬浮。进程退出后需手动重启悬浮。
 
-## 使用
+## 衣柜、动作和生活
 
-1. 安装并打开应用。主界面可以直接摸头、投喂、切换形态、查看日常动作和猜拳。
-2. 点「开启悬浮陪伴」，在系统列表找到「琪亚娜桌宠」，允许显示在其他应用上层，然后返回应用。通知权限用于显示常驻通知及关闭按钮。
-3. 回到桌面或打开其他应用。回到桌宠主界面、锁屏、熄屏时会暂时收起。部分应用会禁止悬浮，部分厂商的省电策略可能会停止服务。
-4. 关闭悬浮可用角色长按菜单、应用主按钮或通知操作。进程被终止或重启手机后需手动开启。
+- 「互动」可打开衣柜、动作剧场或送礼。除终焉原装，还可选猫耳日常、兔兔睡衣、圣芙蕾雅校服、冬日毛衣和夏日休闲。五套衣服是待机立绘，三种形态可用。动作和走路时暂时穿原装。夜间睡衣可选，手动换装会关闭自动切换。
+- 12 个动作包括揉眼哈欠、伸懒腰、跺脚、转圈、擦眼泪、探头、听歌、抱枕睡觉、挥手、整理头发、坐下晃腿和追蝴蝶。三种形态共 36 段。半身有 9 段来自全身素材的特写。全身和半身的整理头发、坐下晃腿、追蝴蝶采用分帧播放。部分视频有轻微构图变化。
+- 「日常」可保持读书、喝饮料、听歌或抱猫，点身体听她回应。作息按手机时间变化，含早安、午饭、下午茶、晚间陪伴、节日、生日、充电水晶和低电量提醒。可以关闭。
+- 番茄钟为单次计时，喝水提醒按间隔重复。仅在主界面或悬浮窗可见时显示，熄屏期间顺延至再次可见。用同一入口可取消。未使用系统精确闹钟。
+- 「手记」内可查看当月相伴日历、成就、已收集动作和心情。点日历设生日，只存月日。亲密度共 10 级，每 20 秒最多加 1 点，每天最多加 12 点，满级 420 点。缺席不扣分。原先的好感度保留。
+- 「设置」底部可导出或恢复 JSON。恢复前先备份，恢复会覆盖成长记录、生日和衣柜选择。个人存档与资源包分开，两个平台暂不互通。
 
-| 操作 | 反应 |
-| --- | --- |
-| 轻点头顶或身体 | 摸头、挥手。隔一秒连点三次会害羞或鼓脸。 |
-| 鼓脸后 8 秒内喂饭团 | 吃完比心 |
-| 双击 | 在 Q 版、全身、半身之间切换 |
-| 拖动悬浮窗 | 拎起并记住新位置 |
-| 长按悬浮窗 | 打开互动、睡觉、收成头像和关闭菜单 |
-| 轻点头像 | 恢复原大小 |
-| 日常动作中点身体 | 展示星图、递杯子、跟着节拍眨眼或蹭猫 |
-
-<img src="docs/overlay.png" width="235" alt="悬浮比心"> <img src="docs/menu.png" width="235" alt="长按打开快捷菜单">
-
-应用内「设置」可调悬浮大小、透明度，开关动态待机和随机日常。位置、形态、显示设置和手记保存在手机本地，应用内和悬浮窗共用。手机端暂未移植 Windows 的甩出反弹和休息计时，两个平台不共享存档。
+<img src="docs/overlay.png" width="225" alt="悬浮台词"> <img src="docs/walk.png" width="225" alt="底边漫游"> <img src="docs/journal.png" width="225" alt="相伴手记">
 
 ## 权限
 
@@ -40,15 +30,17 @@
 
 ## 源码构建
 
-在 Windows 上准备 JDK 21、Android SDK Platform 35、Build Tools 35.0.1 和带 libvpx、libwebp_anim 的 FFmpeg。设置 `JAVA_HOME` 和 `ANDROID_HOME`，将 FFmpeg 加入 PATH。在仓库根目录运行
+在 Windows 上准备 JDK 21、Android SDK Platform 35、Build Tools 35.0.1 和带 libvpx、libwebp_anim 和动画 WebP 解码的 FFmpeg 9。设置 `JAVA_HOME` 和 `ANDROID_HOME`，将 FFmpeg 加入 PATH。在仓库根目录运行
 
 ```powershell
 powershell.exe -NoProfile -File android/build.ps1
 ```
 
-脚本从仓库的 `assets/` 拆分透明图集，将 12 个 WebM 动作转成透明动画 WebP，并复制 `android/movies/` 里的 6 段比心和抱猫动画。构建无需调用生成模型。然后使用 AAPT2、javac、D8、zipalign 和 apksigner 打包，输出 `android/dist/Kiana-Pet-Android.apk`。仅改 Java 代码时可加 `-SkipMedia`。脚本默认生成仅供本地测试的证书。正式签名请配置 `PET_STORE` 为专用密钥库的绝对路径，`PET_STORE_PASSWORD` 为密码。密钥不要提交到仓库。自行签名的 APK 无法直接覆盖安装使用另一证书签名的版本。
+脚本从仓库的 `assets/` 拆分透明图集，将 12 个 WebM 动作转成透明动画 WebP，并复制 `android/movies/` 里的 6 段比心和抱猫动画。构建无需调用生成模型。然后使用 AAPT2、javac、D8、zipalign 和 apksigner 打包，输出 `android/dist/Kiana-Pet-Android.apk`。默认还会将 `extra` 下的 36 段动画和衣柜打包，使用 `-Lite` 构建基础版。仅改 Java 代码时可加 `-SkipMedia`。脚本默认生成仅供本地测试的证书。正式签名请配置 `PET_STORE` 为专用密钥库的绝对路径，`PET_STORE_PASSWORD` 为密码。密钥不要提交到仓库。自行签名的 APK 无法直接覆盖安装使用另一证书签名的版本。
 
 ## 验证
+
+用 Python 和 Pillow 运行 `python android/tests/verify.py android/dist/Kiana-Pet-Android.apk` 检查完整包，基础包追加 `--lite`。已在 Android 15 模拟器测试多种屏幕尺寸。不同厂商的真机后台策略仍需验证。
 
 在独立模拟器上安装 APK，确认无悬浮权限时可使用应用内互动。按上述步骤手动授权后，在桌面和其他应用中检查拖动、双击、长按、收起、关闭、锁屏与恢复。系统允许[应用隐藏第三方悬浮窗](https://developer.android.com/reference/android/view/Window#setHideOverlayWindows(boolean))。
 

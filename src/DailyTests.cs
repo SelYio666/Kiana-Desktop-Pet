@@ -29,7 +29,7 @@ partial class Pet {
                 for(int j=0;j<3;j++){
                     SetForm(j);ScaleBy(100);
                     StartDaily((Daily)i,false);
-                    if(!DoingDaily || Gesturing || Reacting || Playing || pose!=DailyBase+2*i ||
+                    if(!DoingDaily || Gesturing || Reacting || Playing!=(i==3) || (Playing && active.Count!=80) || pose!=DailyBase+2*i ||
                         frame.GetPixel(0,0).A!=0 || frame.Width-height/3>2*Half+4)
                         throw new Exception("daily art "+j);
                     bool changed=false;

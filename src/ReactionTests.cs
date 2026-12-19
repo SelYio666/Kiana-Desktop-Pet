@@ -25,7 +25,7 @@ partial class Pet {
                 SetForm(j);ScaleBy(100);
                 for(int i=0;i<4;i++){
                     React((Reaction)i);
-                    if(!Reacting || Playing || pose!=ReactionBase+i*2 || mood!=ReactionMoods[i] ||
+                    if(!Reacting || Playing!=(i==0) || (Playing && active.Count!=80) || pose!=ReactionBase+i*2 || mood!=ReactionMoods[i] ||
                         AdvanceReaction(.15) || !AdvanceReaction(.9))throw new Exception("reaction "+i);
                     if(frame.GetPixel(0,0).A!=0 || cachedPose!=pose || frame.Width-height/3>2*Half+4)
                         throw new Exception("reaction bounds "+j);

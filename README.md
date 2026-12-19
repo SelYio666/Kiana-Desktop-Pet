@@ -2,25 +2,31 @@
 
 住在 Windows 桌面和安卓手机上的琪亚娜。点一下头顶，她会眯眼微笑。桌面版支持任务栏互动，安卓预览版可以悬浮在其他应用上方。
 
-**[下载安卓 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v0.2.0/Kiana-Pet-Android.apk)** · [安卓悬浮设置、手势与构建说明](android/README.md)
+**[下载安卓 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v1.0.0-beta.1/Kiana-Pet-Android.apk)** · [安卓悬浮设置、手势与构建说明](android/README.md)
 
 **[下载 Windows 版](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/latest/download/Kiana-Desktop-Pet.exe)** · [版本记录与校验文件](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/latest) · [构建与动画说明](docs/BUILD.md)
 
 ![Q 版、全身、半身三种形态的摸头、拎起与睡眠演示](docs/preview.gif)
 
-三种形态各有待机、摸头、拎起和睡眠动画。程序使用 C# 和 Windows Forms 编写，动画随程序一起发布。运行时静音、离线，无需账号或 API Key。
+三种形态各有待机、摸头、拎起、睡眠、比心和抱猫动画。Windows 版使用 C# 和 Windows Forms，安卓端使用原生 Java。运行时静音、离线，无需账号或 API Key。
 
-## 安卓预览版 0.2.0
+## 安卓 1.0 Beta 1
 
-Q 版、全身和半身各有一段比心和抱橘猫动画。打开「手记」和她击掌，查看心情、好感度和下一级奖励。所有动画随 APK 离线提供，0.1.0 用户可以直接覆盖安装。
+[完整 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v1.0.0-beta.1/Kiana-Pet-Android.apk) · [基础 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v1.0.0-beta.1/Kiana-Pet-Lite.apk) · [基础版离线资源包](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v1.0.0-beta.1/Kiana-Offline-Pack.zip)
 
-安装 APK，点「开启悬浮陪伴」，在系统设置中允许「琪亚娜桌宠」显示在其他应用上层。返回应用后再回到手机桌面。拖动挪位置，双击换形态，长按打开快捷菜单。只在应用内玩无需悬浮权限。
+两个安装包选一个即可，都能覆盖安装旧版。完整版有 54 段动画、5 套新待机服装和 12 个可点播的新动作。基础版保留 18 段动画，可在「设置」中导入 ZIP。衣服用于待机和形态切换，互动和走路时会暂时换回原装。
 
-<img src="android/docs/cat.png" width="235" alt="半身抱橘猫"> <img src="android/docs/journal.png" width="235" alt="安卓相伴手记"> <img src="android/docs/overlay.png" width="235" alt="桌面悬浮比心">
+在主界面打开「互动 → 动作剧场」或「换装」。要跨应用显示，点「开启悬浮陪伴」并在系统里授权。双击切换形态，长按打开菜单，拖到边缘会收成半个头像。日常页有番茄钟与喝水提醒，手记里能查看相伴日历、回忆和好感度。
+
+<img src="android/docs/stage.png" width="235" alt="动作剧场"> <img src="android/docs/closet.png" width="235" alt="待机衣柜"> <img src="android/docs/beta.png" width="235" alt="抱着星星睡觉">
 
 ## Windows 版开始使用
 
 在 64 位 Windows 10 或 11 上下载发布页的 `Kiana-Desktop-Pet.exe` 并双击运行。需要 .NET Framework 4.8。更新前请先从托盘退出旧版。自 1.6 起，重复启动会把正在运行的桌宠找回到主屏幕右下角。
+
+## 1.12 比心和抱橘猫
+
+Windows 三种形态各增加两段连续动画。按住 Shift 左键点她送出比心，或右键打开「日常陪伴」点抱橘猫。支持原有的投喂回礼和保持动作。
 
 ## 1.11 日常陪伴
 

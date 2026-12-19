@@ -17,6 +17,8 @@
 | `docs/settings.png`、`docs/companion.png`、`docs/journal.png` | 测试程序渲染的桌宠、陪伴设置和相伴手记面板，包含上述角色图 |
 | `docs/crystals.png`、`docs/edge-tabs.png` | 测试程序使用现有动画和姿势图渲染的特效与贴边头像 |
 | `android/movies/*.webp` | 以三种形态的比心和抱猫姿势为首帧，使用 MiniMax H3 生成 6 段视频，经 FFmpeg 去绿幕、裁切并转成透明动画 |
+| `android/wardrobe.png`、`android/walk.png`、`android/gestures.png` | 使用内置 OpenAI 图像生成工具，参考已有正面、Q 版角色姿势制作的待机衣柜、走路和分帧动作图集 |
+| `android/extra/*.webp` | 12 段 Q 版与 9 段全身由 MiniMax H3 生成，另外 9 段半身剪自全身素材。整理头发、坐下晃腿和追蝴蝶的全身与半身版来自分帧图集。共 36 个动画文件 |
 | `android/docs/*.png`、APK 内角色素材 | Android 模拟器截图，以及基于上述图集和动画裁切、转码的 PNG 和透明 WebP。系统界面、图标和壁纸归各自权利人所有 |
 
 仓库根目录的 MIT 许可证只适用于程序源代码和构建脚本。上述视觉素材及其在可执行文件中的副本不纳入该许可证。项目没有授予第三方角色设计或商标的使用许可。
