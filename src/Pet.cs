@@ -9,9 +9,9 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:AssemblyTitle("琪亚娜 · 终焉之律者")]
-[assembly:AssemblyVersion("1.3.0.0")]
+[assembly:AssemblyVersion("1.4.0.0")]
 
-class Pet : Form {
+partial class Pet : Form {
     [StructLayout(LayoutKind.Sequential,Pack=1)] struct Blend { public byte op,flags,alpha,format; }
     [DllImport("user32.dll",SetLastError=true)] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dc,ref Point pos,ref Size sz,IntPtr src,ref Point off,int key,ref Blend blend,int flags);
     [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr h);
@@ -121,21 +121,32 @@ class Pet : Form {
     Bitmap frame;
     string config {get{return Path.Combine(folder,"settings.txt");}}
     static int Bound(int v,int low,int high){return Math.Max(low,Math.Min(v,high));}
-    void Restore(){
-        try{
-            var a=File.ReadAllText(config).Split(',');
+    void ReadPreferences(string text){
+            var a=text.Split(',');
             if(a.Length<9)return;
             var n=Array.ConvertAll(a,Int32.Parse);
             form=Bound(n[0],0,2);
             if(n.Length>=11){allowThrow=n[9]!=0;animated=n[10]!=0;}
+            if(n.Length>=15){
+                opacityPercent=Bound(n[11],25,100);
+                quiet=n[12]!=0;hideFullscreen=n[13]!=0;eco=n[14]!=0;
+            }
             for(int i=0;i<3;i++)perc[i]=Bound(n[1+i],50,180);
             px=n[4]; py=n[5]; roam=n[6]>0; TopMost=n[7]>0;
             area=Screen.FromPoint(new Point(px,py-1)).WorkingArea;
-        }catch{}
+    }
+    void Restore(){
+        try{ReadPreferences(File.ReadAllText(config));}catch{}
+    }
+    string Preferences(){
+        return String.Join(",",new int[]{form,perc[0],perc[1],perc[2],px,py,roam?1:0,
+            TopMost?1:0,3,allowThrow?1:0,animated?1:0,opacityPercent,quiet?1:0,
+            hideFullscreen?1:0,eco?1:0});
     }
     void Save(){
+        if(testing)return;
         try{Directory.CreateDirectory(folder);
-            File.WriteAllText(config,String.Join(",",new int[]{form,perc[0],perc[1],perc[2],px,py,roam?1:0,TopMost?1:0,2,allowThrow?1:0,animated?1:0}));
+            File.WriteAllText(config,Preferences());
         }catch{}
     }
     int Half { get { return (int)(height*(form==0?.50:form==1?.37:.85))+2; } }
@@ -155,10 +166,10 @@ class Pet : Form {
         petting=false;actionStart=Now;tossing=false;flight=0;until=0;fxEnd=0;next=Now+10+rnd.Next(12);sleep=false;pose=0;
     }
     void SetForm(int n){
-        StopMotion(); form=n;idleStart=Now;ResizePet();if(form==2)py=area.Bottom; Repaint();
+        StopMotion(); form=n;idleStart=Now;ResizePet();if(form==2)py=area.Bottom; Repaint();SyncPanel();
     }
     void ScaleBy(int value){
-        StopMotion(); perc[form]=Bound(value,50,180);ResizePet();Repaint();
+        StopMotion(); perc[form]=Bound(value,50,180);ResizePet();Repaint();SyncPanel();
     }
     void Rest(bool value){
         StopMotion();sleep=value;pose=sleep?3:0;Repaint();
@@ -332,7 +343,7 @@ class Pet : Form {
         IntPtr dc=CreateCompatibleDC(IntPtr.Zero),hb=bmp.GetHbitmap(Color.FromArgb(0)),old=SelectObject(dc,hb);
         try{
             var size=bmp.Size;var zero=Point.Empty;
-            var mix=new Blend{alpha=255,format=1};
+            var mix=new Blend{alpha=(byte)((opacityPercent*255+50)/100),format=1};
             if(!UpdateLayeredWindow(Handle,IntPtr.Zero,ref point,ref size,dc,ref zero,0,ref mix,2))
                 throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
         }finally{SelectObject(dc,old);DeleteObject(hb);DeleteDC(dc);}
@@ -362,6 +373,7 @@ class Pet : Form {
         }else if(Location!=pt)Location=pt;
     }
     void TickPet(){
+        if(!testing && !held && !menu.Visible && Now>=nextVisibilityCheck)CheckVisibility();
         if(menu.Visible || !Visible)return;
         if(held){
             if(drag && Playing && seq!=IdleIndex())Repaint();
@@ -369,19 +381,19 @@ class Pet : Form {
         }
         var now=Now;
         if(tossing){double dt=Math.Max(0,Math.Min(.08,now-lastStep));lastStep=now;StepToss(dt);return;}
-        timer.Interval=flight>0||now<fxEnd||until>0?25:Playing?20:90; if(Playing && IdleIndex()!=seq){Repaint();}
+        timer.Interval=FrameInterval();
         if(flight>0){
             double t=Math.Min(1,(now-start)/flight);
             px=fromX+(int)Math.Round((toX-fromX)*(.5-.5*Math.Cos(t*Math.PI)));
             if(t>=1){StopMotion();Repaint();return;}
         }else if(until>0 && now>=until){StopMotion();Repaint();return;}
-        else if(!sleep && until==0 && now>=next){
+        else if(!quiet && !sleep && until==0 && now>=next){
             if(roam && form!=2 && rnd.Next(3)!=0) Fly();
             else if(rnd.Next(3)==0)Act(3,6,false);
             else Act(form==0 && rnd.Next(2)==0?5:1,1.65,false);
             return;
         }
-        Position(false);
+        if(Playing && IdleIndex()!=seq)Repaint();else Position(false);
     }
     void Press(Point p){
         headHit=OnHead(p);samples.Clear();Track(p,Now);lastPoint=p;lastMove=Now;held=true;down=p;origin=new Point(px,py);drag=false;
@@ -433,13 +445,15 @@ class Pet : Form {
     protected override void OnMouseWheel(MouseEventArgs e){if(!testing && !held)ScaleBy(perc[form]+Math.Sign(e.Delta)*10);}
     ToolStripMenuItem Item(string name,Action run,bool check=false){
         var item=new ToolStripMenuItem(name);item.Checked=check;
-        item.Click+=delegate{run();};return item;
+        item.Click+=delegate{run();if(!IsDisposed)SyncPanel();};return item;
     }
     void Populate(){
         while(menu.Items.Count>0)menu.Items[0].Dispose();
         var title=new ToolStripLabel("琪亚娜   ·   终焉之律者");
         title.ForeColor=Color.FromArgb(102,57,147);title.Padding=new Padding(6,6,10,6);
-        menu.Items.Add(title);menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(title);
+        menu.Items.Add(Item("桌宠设置…",OpenSettings));
+        menu.Items.Add(new ToolStripSeparator());
         for(int i=0;i<3;i++){int n=i;menu.Items.Add(Item(forms[n],delegate{SetForm(n);},form==n));}
         var scale=Item("大小    "+perc[form]+"%",delegate{});
         foreach(int percent in new int[]{50,75,100,125,150,180}){
@@ -454,17 +468,19 @@ class Pet : Form {
         if(form==0)actions.DropDownItems.Add(Item("比耶",delegate{Act(5,2,true);}));
         actions.DropDownItems.Add(Item("打个盹",delegate{Act(3,6,false);}));
         menu.Items.Add(actions);
-        if(idle!=null)menu.Items.Add(Item("动态待机",delegate{animated=!animated;StopMotion();Repaint();},animated));menu.Items.Add(Item(sleep?"叫醒她":"休息一下",delegate{Rest(!sleep);}));
+        if(idle!=null)menu.Items.Add(Item("动态待机",delegate{animated=!animated;StopMotion();Repaint();},animated));
+        menu.Items.Add(Item(sleep?"叫醒她":"休息一下",delegate{Rest(!sleep);}));
         if(form!=2){
             menu.Items.Add(Item("飞一段",Fly));
             menu.Items.Add(Item("甩出反弹",delegate{allowThrow=!allowThrow;},allowThrow));
-            menu.Items.Add(Item("自动漫游",delegate{roam=!roam;if(!roam && flight>0){StopMotion();Repaint();}},roam));
+            menu.Items.Add(Item(quiet?"自动漫游（已暂停）":"自动漫游",delegate{roam=!roam;if(!roam && flight>0){StopMotion();Repaint();}},roam));
         }
         menu.Items.Add(Item("贴到任务栏",delegate{StopMotion();py=area.Bottom;Repaint();}));
         menu.Items.Add(Item("总在最前",delegate{TopMost=!TopMost;},TopMost));
         menu.Items.Add(Item("鼠标穿透",delegate{SetThrough(!through);},through));
-        menu.Items.Add(Item("回到右下角",delegate{SetThrough(false);StopMotion();ResetHome();Repaint();}));
+        menu.Items.Add(Item("回到右下角",Recover));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Item(manualHidden?"显示桌宠":"暂时隐藏",delegate{SetManualHidden(!manualHidden);}));
         menu.Items.Add(Item("退出桌宠",Close));
     }
 
@@ -484,7 +500,7 @@ class Pet : Form {
         timer.Tick+=delegate{TickPet();};
         if(!test){
             tray=new NotifyIcon{Icon=Icon,Text="琪亚娜 · 右键设置 / 双击恢复互动",ContextMenuStrip=menu,Visible=true};
-            tray.DoubleClick+=delegate{SetThrough(false);StopMotion();ResetHome();Repaint();};
+            tray.DoubleClick+=delegate{Recover();};
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged+=Displays;
         }
     }
@@ -495,6 +511,7 @@ class Pet : Form {
         base.OnShown(e);Act(1,1.5,true);timer.Start();
     }
     protected override void OnFormClosed(FormClosedEventArgs e){
+        if(settings!=null)settings.Close();
         if(!testing){Save();Microsoft.Win32.SystemEvents.DisplaySettingsChanged-=Displays;}
         if(tray!=null){tray.Visible=false;tray.Dispose();}
         foreach(var item in clips)if(item!=null)item.Dispose();
@@ -546,6 +563,7 @@ class Pet : Form {
     }
     void Check(){
         var h=Handle;
+        CheckSettings();
         using(var grid=new Bitmap(1320,830))
         using(var g=Graphics.FromImage(grid)){
             g.Clear(Color.FromArgb(39,36,60));
@@ -579,7 +597,10 @@ class Pet : Form {
                     menu.Show(this,new Point(Width/2,Height/2));
                 }else if(step==2){
                     if(!menu.Visible || menu.Items.Count<12)throw new Exception("menu");
-                    ((ToolStripMenuItem)menu.Items[3]).PerformClick();menu.Close();
+                    foreach(ToolStripItem item in menu.Items){
+                        if(item.Text==forms[1]){item.PerformClick();break;}
+                    }
+                    menu.Close();
                     if(form!=1)throw new Exception("switch");
                     Fly();
                 }else if(step==3){
@@ -597,7 +618,7 @@ class Pet : Form {
                     prev=seq;
                     if((step-5)%5!=0)return;
                     if(changes<4)throw new Exception("animation stopped "+index);
-                    if(index==11){tick.Stop();Close();return;}
+                    if(index==11){CheckVisibilityControls();tick.Stop();Close();return;}
                     if(index%4==0)PetHead();
                     if(index%4==1){
                         Point p=new Point(px,py-height/3);
