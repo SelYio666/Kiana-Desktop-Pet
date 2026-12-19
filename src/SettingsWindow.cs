@@ -213,6 +213,7 @@ partial class Pet {
             done.FlatAppearance.BorderSize=0;
             done.Click+=delegate{Close();};AcceptButton=done;CancelButton=done;
             CreateCompanionPage();
+            CreateReactionPage();
             RefreshValues();
         }
 
@@ -225,6 +226,7 @@ partial class Pet {
                 for(int i=0;i<values.Length;i++)options[i].Checked=values[i];
                 RefreshCompanionPage();
                 UpdateJournal();
+                UpdateReactions();
             }finally{syncing=false;}
         }
 

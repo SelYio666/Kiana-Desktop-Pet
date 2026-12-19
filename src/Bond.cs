@@ -4,7 +4,7 @@ partial class Pet {
     static readonly int[] Marks={0,5,15,30,60};
     static readonly string[] Titles={"初次见面","渐渐熟悉","值得信赖","最好的搭档","永远的陪伴"};
     static readonly string[] Perks={"轻触回应","专属问候","双倍爱心","紫晶星光","星光与爱心"};
-    static readonly string[] Moods={"自在","开心","害羞","惊讶","小生气","兴奋","困倦"};
+    static readonly string[] Moods={"自在","开心","害羞","惊讶","小生气","兴奋","困倦","甜蜜","满足"};
     static readonly string[] MorePats={"再摸一下，就一下！","唔，舰长的手好暖。"};
     static readonly string[] ShyLines={"好啦好啦，头冠要歪啦！","舰长，我会不好意思的。"};
     static readonly string[] PokeLines={"哎呀，怎么又戳我！","再戳就换我来啦。"};
@@ -47,11 +47,11 @@ partial class Pet {
         if(!bonding)return;
         mood=value;moodEnd=Now+45;
     }
-    int Contact(int kind,double now){
+    int Contact(int kind,double now,int emotion=5){
         if(!bonding)return 1;
         streak=lastKind==kind && now-lastContact<=5?Math.Min(3,streak+1):1;
         lastKind=kind;lastContact=now;
-        PulseMood(kind==0?(streak>=3?2:1):kind==1?(streak>=3?4:streak==2?3:1):5);
+        PulseMood(kind==0?(streak>=3?2:1):kind==1?(streak>=3?4:streak==2?3:1):emotion);
         if(now-lastPointAt>=20 && points<60){
             points++;lastPointAt=now;Save();
         }
@@ -72,7 +72,7 @@ partial class Pet {
     void Wave(){
         int count=Contact(1,Now);
         if(count>=3){
-            Surprise();Respond(PokeLines);
+            React(Reaction.Pout,true);
         }else{
             Act(form==0 && (++taps%2==0)?5:1,1.65,true);
             Respond(bonding && Rank>=1?CloseLines:WaveLines);

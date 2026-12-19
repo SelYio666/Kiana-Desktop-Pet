@@ -45,7 +45,7 @@ partial class Pet {
             perkLabel=PageText("",26,224,450,14,false);
             PageControl(new Panel{BackColor=Color.FromArgb(227,222,238)},27,270,446,1);
             growth=PageControl(new Switch("好感度与连续互动"){Font=Type(16,true)},27,282,447,41);
-            PageText("摸头、打招呼或击掌都能增进好感。离线不会扣分。",26,323,450,13,false);
+            PageText("摸头、投喂或击掌都能增进好感。离线不会扣分。",26,323,450,13,false);
             growth.CheckedChanged+=delegate{
                 if(syncing)return;
                 pet.bonding=growth.Checked;pet.lastKind=-1;pet.streak=0;
@@ -54,6 +54,9 @@ partial class Pet {
             daytime=PageControl(new Switch("分时问候"){Font=Type(16,true)},27,366,447,41);
             clockTip=PageText("",26,407,450,13,false);
             daytime.CheckedChanged+=delegate{if(!syncing)pet.clockGreetings=daytime.Checked;};
+            var reactions=PageButton("表情与投喂",26,122);
+            reactions.SetBounds(U(26),U(450),U(447),U(38));
+            reactions.Click+=delegate{ShowReactions();};
             var back=PageButton("‹  桌宠设置",26,130);
             back.Click+=delegate{ShowCompanion(false);};
             five=PageButton("和她击掌",185,130);
@@ -63,7 +66,7 @@ partial class Pet {
             journalFinish.Click+=delegate{Close();};
         }
         public void ShowJournal(){
-            companionPage.Visible=Surface.Visible=false;
+            reactionPage.Visible=companionPage.Visible=Surface.Visible=false;
             journal.Visible=true;journal.BringToFront();
             AcceptButton=CancelButton=journalFinish;
             UpdateJournal();
@@ -76,8 +79,11 @@ partial class Pet {
                 int goal=Marks[max?tier:tier+1];
                 bool asleep=pet.sleep || pet.pose==3;
                 statusLabel.Text="琪亚娜   /   "+pet.MoodText;
-                portrait.Image=pet.art[2][asleep?3:pet.bonding && pet.Now<pet.moodEnd?
-                    (pet.mood==1 || pet.mood==5?1:2):0];
+                int emotion=pet.bonding && pet.Now<pet.moodEnd?pet.mood:0;
+                int gesture=Array.IndexOf(ReactionMoods,emotion);
+                portrait.Image=asleep?pet.art[2][3]:pet.Reacting?pet.reactionArt[2,pet.pose-ReactionBase]:
+                    gesture>=0?pet.reactionArt[2,gesture*2+1]:
+                    pet.art[2][emotion==0?0:emotion==1 || emotion==5?1:2];
                 rankLabel.Text="Lv. "+(tier+1)+"    "+Titles[tier];
                 scoreLabel.Text="好感度   "+pet.points+" / "+goal;
                 progress.Width=(int)Math.Round(progress.Parent.Width*pet.points/(double)goal);

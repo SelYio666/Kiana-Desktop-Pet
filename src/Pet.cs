@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:AssemblyTitle("琪亚娜 · 终焉之律者")]
-[assembly:AssemblyVersion("1.8.0.0")]
+[assembly:AssemblyVersion("1.9.0.0")]
 
 partial class Pet : Form {
     [StructLayout(LayoutKind.Sequential,Pack=1)] struct Blend { public byte op,flags,alpha,format; }
@@ -185,7 +185,7 @@ partial class Pet : Form {
     }
     void StopMotion(){
         slideLength=0;crystalEnd=0;
-        surprised=false;pendingTap=false;
+        surprised=false;pendingTap=false;makeUp=false;
         autoSleeping=false;
         petting=false;actionStart=Now;tossing=false;flight=0;until=0;fxEnd=0;next=Now+10+rnd.Next(12);sleep=false;pose=0;
     }
@@ -217,10 +217,11 @@ partial class Pet : Form {
     }
     void PetHead(){
         int count=Contact(0,Now);
+        if(count>=3){React(Reaction.Shy,true);return;}
         StopMotion();petting=true;pose=1;
         start=actionStart;until=start+(active!=null?active.Count/24.0:2.1);
         fxEnd=start+1.6;timer.Interval=20;Repaint();
-        Respond(count>=3?ShyLines:count==2?MorePats:PatLines);
+        Respond(count==2?MorePats:PatLines);
     }
     void Fly(){
         DismissBubble();
@@ -335,7 +336,7 @@ partial class Pet : Form {
         return index<n?index:2*n-2-index;
     }
     Bitmap Sprite(){
-        Bitmap src=art[form][pose]; if(Playing){src=active.Get(seq);}
+        Bitmap src=Reacting?reactionArt[form,pose-ReactionBase]:art[form][pose]; if(Playing){src=active.Get(seq);}
         double factor=(double)height/src.Height;if(Playing)factor*=form==0?1.055:1.035;
         if(form==0 && pose==3)factor*=.79;
         if(form==0 && pose==4)factor*=.83;
@@ -431,11 +432,12 @@ partial class Pet : Form {
         }
         var pt=new Point(px-frame.Width/2,Math.Max(area.Top-height/6,py-frame.Height+1-(int)Math.Round(lift)));
         if(previousFrame!=null && now>=fadeEnd)ClearFade();
-        if(previousFrame!=null || now<fxEnd || Sparkling){
+        if(previousFrame!=null || now<fxEnd || Sparkling || (Reacting && !eco)){
             using(var b=(Bitmap)frame.Clone()){
                 using(var g=Graphics.FromImage(b)){
                     if(previousFrame!=null)BlendPose(g,now);
-                    if(now<fxEnd)Shine(g,(now-fxEnd+.95)/.95);
+                    if(Reacting && !eco)DrawReaction(g,now-start);
+                    else if(now<fxEnd)Shine(g,(now-fxEnd+.95)/.95);
                     if(Sparkling)DrawCrystals(g,1-(crystalEnd-now)/CrystalDuration);
                 }
                 PaintLayer(b,pt);decorated=true;
@@ -470,7 +472,8 @@ partial class Pet : Form {
             double t=Math.Min(1,(now-start)/flight);
             px=fromX+(int)Math.Round((toX-fromX)*(.5-.5*Math.Cos(t*Math.PI)));
             if(t>=1){StopMotion();Repaint();return;}
-        }else if(until>0 && now>=until){StopMotion();Repaint();return;}
+        }else if(until>0 && now>=until){EndAction();return;}
+        else if(Reacting && AdvanceReaction(now-start))return;
         else if(!quiet && !sleep && until==0 && now>=next && !BubbleVisible && !pendingTap){
             if(bottomRoam && rnd.Next(4)!=0)Slide();
             else if(roam && form!=2 && rnd.Next(3)!=0) Fly();
@@ -522,6 +525,7 @@ partial class Pet : Form {
     }
     protected override void OnMouseDown(MouseEventArgs e){
         if(testing || folded)return;
+        if(!held && Shortcut(e.Button,ModifierKeys))return;
         if(e.Button==MouseButtons.Left){Capture=true;Press(Cursor.Position);}
     }
     protected override void OnMouseMove(MouseEventArgs e){if(!testing)Motion(Cursor.Position);}
@@ -562,6 +566,7 @@ partial class Pet : Form {
             int n=percent;scale.DropDownItems.Add(Item(n+"%",delegate{ScaleBy(n);},n==perc[form]));
         }
         menu.Items.Add(scale);menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Item("表情与投喂…",OpenReactions));
         var actions=Item("互动动作",delegate{});
         actions.DropDownItems.Add(Item("摸摸头",PetHead));
         actions.DropDownItems.Add(Item("拎起来",delegate{Act(2,4.5,false);}));
@@ -598,7 +603,7 @@ partial class Pet : Form {
         StartPosition=FormStartPosition.Manual;AutoScaleMode=AutoScaleMode.None;
         TopMost=true;Text="琪亚娜 · 桌宠";Cursor=Cursors.Hand;
         Icon=new Icon(Resource("crown"),32,32);
-        LoadArt();LoadIdle();ResetHome();
+        LoadArt();LoadReactions();LoadIdle();ResetHome();
         if(!test)Restore();
         ResizePet();StopMotion();
         menu.Font=new Font("Microsoft YaHei UI",10);
@@ -626,6 +631,7 @@ partial class Pet : Form {
         if(tray!=null){tray.Visible=false;tray.Dispose();}
         ClearFrames();
         foreach(var item in clips)if(item!=null)item.Dispose();
+        foreach(var image in reactionArt)image.Dispose();
         timer.Dispose();menu.Dispose();base.OnFormClosed(e);
     }
     void TestInteraction(){
@@ -684,6 +690,7 @@ partial class Pet : Form {
         CheckCompanion();
         CheckBond();
         CheckDesktop();
+        CheckReactions();
         using(var grid=new Bitmap(1320,830))
         using(var g=Graphics.FromImage(grid)){
             g.Clear(Color.FromArgb(39,36,60));
@@ -739,7 +746,7 @@ partial class Pet : Form {
                     prev=seq;
                     if((step-5)%5!=0)return;
                     if(changes<4)throw new Exception("animation stopped "+index);
-                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();CheckLiveDesktop();tick.Stop();Close();return;}
+                    if(index==11){CheckVisibilityControls();CheckLiveCompanion();CheckLiveGreetings();CheckLiveDesktop();CheckLiveReactions();tick.Stop();Close();return;}
                     if(index%4==0)PetHead();
                     if(index%4==1){
                         Point p=new Point(px,py-height/3);

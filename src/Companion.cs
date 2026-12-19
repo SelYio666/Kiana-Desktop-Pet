@@ -63,7 +63,7 @@ partial class Pet {
         if(BubbleVisible && now>=bubbleEnd)DismissBubble();
         if(now<nextCompanion)return;
         nextCompanion=now+1;
-        if(settings!=null && !settings.IsDisposed)settings.UpdateJournal();
+        if(settings!=null && !settings.IsDisposed){settings.UpdateJournal();settings.UpdateReactions();}
         if(clockGreetings)GreetByTime(DateTime.Now);
         if(napMinutes==0 && breakMinutes==0 && !autoSleeping)return;
         double dt=previousSample<0?0:now-previousSample;

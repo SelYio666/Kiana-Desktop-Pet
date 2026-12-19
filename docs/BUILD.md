@@ -21,6 +21,12 @@ Set-Location Kiana-Desktop-Pet
 
 相伴手记的逻辑位于 `src/Bond.cs`，界面位于 `src/JournalPage.cs`。两种测试还会模拟连续摸头、暂停成长、等级上限、分时问候与重复问候拦截。窗口测试会点击击掌按钮并保存 `build/journal-preview.png`。测试使用独立的内存状态，不写入用户的好感度或设置。
 
+## 表情与投喂
+
+`src/Reactions.cs` 从 `assets/{q,full,desk}-reactions.png` 读取三张图集。四列从左到右为比心、害羞、鼓脸、吃饭团，两行分别对应动作前后的姿势。换图时请按实际像素调整 `LoadReactions` 中的裁切区域，保持同一列两帧的脚底或桌面基线对齐。图集嵌入 exe，运行时按经过时间切换姿势，附加特效由 GDI+ 绘制。
+
+`src/ReactionPage.cs` 实现点播面板。`src/ReactionTests.cs` 检查三种形态的姿势切换、快捷操作、好感冷却、安静模式、投喂回礼与动作中断，生成 `build/reactions.png` 和 `build/reaction-page.png`。
+
 ## 设置与显示
 
 `src/Desktop.cs` 负责底边滑行、收起头像和形态切换特效。收起时复用桌宠的透明窗口，保留角色坐标，暂停陪伴计时并释放帧缓存。展开时按原坐标和大小重绘。滑行按经过的时间推进，悬停期间不累计移动距离。
