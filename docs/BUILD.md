@@ -16,12 +16,16 @@ Set-Location Kiana-Desktop-Pet
 
 构建时可省略 `-Test`。打开此选项时，脚本会等待以下两个模式执行完毕并检查退出码。
 
-- `--check` 检查图集、透明通道、点击及拖动判定、形态切换、反弹与休眠唤醒。同时检查旧配置迁移、设置面板控件和多显示器边界判断。预览图为 `build/check.png` 与 `build/settings-preview.png`，错误写入 `build/test-error.txt`。
-- `--window-test` 通过实际窗口和菜单检查 12 段动画是否随时间换帧。测试模拟全屏状态切换，检查暂时隐藏、托盘找回和安静模式。测试窗口忽略真实鼠标输入，错误写入 `build/live-error.txt`。该测试需要交互式桌面。
+- `--check` 检查图集、透明通道、点击及拖动判定、形态切换、反弹、旧配置迁移、两页设置和多显示器边界。通过模拟空闲时长检查自动打盹、手动睡眠、唤醒和提醒计时。预览图保存在 `build/` 下的 `check.png`、`settings-preview.png`、`companion-preview.png` 和 `bubble-preview.png`，错误写入 `build/test-error.txt`。
+- `--window-test` 通过实际窗口和菜单检查 12 段动画是否随时间换帧。测试模拟全屏切换和提醒到期，检查暂时隐藏、托盘找回、安静模式、气泡消失及鼠标穿透窗口样式。测试窗口忽略真实鼠标输入，错误写入 `build/live-error.txt`。该测试需要交互式桌面。
 
 ## 设置与显示
 
 `src/SettingsWindow.cs` 实现形态预览、滑块和开关。`src/Preferences.cs` 负责显示策略和设置同步。全屏检测比较前台窗口矩形与桌宠所在的显示器边界，不读取窗口标题或画面。自动隐藏与手动隐藏分别记录，退出全屏不会撤销手动隐藏。若开启了任务栏自动隐藏，普通最大化窗口也可能覆盖整屏并触发隐藏。
+
+## 陪伴功能
+
+`src/CompanionPage.cs` 显示陪伴选项和剩余时间。`src/Companion.cs` 管理台词、气泡及计时。启用自动打盹或休息提醒时，程序每秒通过 [GetLastInputInfo](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-getlastinputinfo) 获取当前会话的上次输入时间。计时状态只保存在内存里。手动休息和自动打盹使用同一段睡眠动画，只有自动打盹会被键鼠活动唤醒。
 
 ## 替换素材
 

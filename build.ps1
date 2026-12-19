@@ -53,7 +53,8 @@ foreach ($shape in 'q','full','desk') {
     }
 }
 $exe = Join-Path $out 'Kiana-Desktop-Pet.exe'
-& $compiler /nologo /optimize+ /target:winexe /codepage:65001 "/win32icon:$icon" @resources "/out:$exe" "$PSScriptRoot\src\Pet.cs" "$PSScriptRoot\src\Preferences.cs" "$PSScriptRoot\src\SettingsWindow.cs"
+$sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -File -Filter '*.cs' | Sort-Object Name | Select-Object -ExpandProperty FullName)
+& $compiler /nologo /optimize+ /target:winexe /codepage:65001 "/win32icon:$icon" @resources "/out:$exe" @sources
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 if ($Test) {
     foreach ($mode in '--check','--window-test') {

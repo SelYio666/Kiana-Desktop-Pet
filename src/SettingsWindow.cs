@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 partial class Pet {
-    sealed class SettingsWindow : Form {
+    sealed partial class SettingsWindow : Form {
         static readonly Color Ink=Color.FromArgb(42,33,61);
         static readonly Color Accent=Color.FromArgb(106,67,171);
         static readonly Color Muted=Color.FromArgb(101,93,118);
@@ -199,10 +199,15 @@ partial class Pet {
                 Cursor=Cursors.Hand},25,505,126,40);
             home.FlatAppearance.BorderSize=0;
             home.Click+=delegate{pet.Recover();RefreshValues();};
+            var companion=Place(new Button{Text="陪伴设置  ›",FlatStyle=FlatStyle.Flat,ForeColor=Accent,
+                Cursor=Cursors.Hand,BackColor=Lavender},181,505,136,40);
+            companion.FlatAppearance.BorderSize=0;
+            companion.Click+=delegate{ShowCompanion(true);};
             var done=Place(new Button{Text="完成",FlatStyle=FlatStyle.Flat,ForeColor=Color.White,
                 BackColor=Accent,Cursor=Cursors.Hand},355,505,118,40);
             done.FlatAppearance.BorderSize=0;
             done.Click+=delegate{Close();};AcceptButton=done;CancelButton=done;
+            CreateCompanionPage();
             RefreshValues();
         }
 
@@ -213,6 +218,7 @@ partial class Pet {
                 scale.Value=pet.perc[pet.form];alpha.Value=pet.opacityPercent;
                 bool[] values={pet.TopMost,pet.animated,pet.quiet,pet.eco,pet.hideFullscreen,pet.through};
                 for(int i=0;i<values.Length;i++)options[i].Checked=values[i];
+                RefreshCompanionPage();
             }finally{syncing=false;}
         }
 

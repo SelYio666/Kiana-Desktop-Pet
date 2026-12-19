@@ -47,6 +47,7 @@ partial class Pet {
     void ApplyVisibility(bool fullscreen) {
         hiddenForFullscreen=hideFullscreen && fullscreen;
         if(manualHidden || hiddenForFullscreen) {
+            DismissBubble();
             if(Visible)Hide();
             timer.Interval=manualHidden?1000:450;
         } else if(!Visible) {
@@ -92,6 +93,7 @@ partial class Pet {
     }
 
     void Recover() {
+        DismissBubble();
         SetThrough(false);
         StopMotion();
         ResetHome();
@@ -102,6 +104,8 @@ partial class Pet {
 
     void SetQuiet(bool value) {
         quiet=value;
+        if(value)DismissBubble();
+        if(value && autoSleeping)Rest(false);
         if(value && flight>0){StopMotion();Repaint();}
         next=Now+10+rnd.Next(12);
     }
@@ -119,6 +123,7 @@ partial class Pet {
             settings.WindowState=FormWindowState.Normal;
             settings.Activate();
         }
+        settings.ShowCompanion(false);
     }
 
     void CheckSettings() {
@@ -149,6 +154,7 @@ partial class Pet {
                 panel.Surface.DrawToBitmap(preview,panel.ClientRectangle);
                 preview.Save("settings-preview.png",ImageFormat.Png);
             }
+            panel.TestCompanionPage();
         }
         ReadPreferences(saved);
         ResetHome();
