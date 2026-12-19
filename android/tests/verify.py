@@ -18,7 +18,13 @@ def check(apk, lite):
         assert all(chr(92) not in f for f in names)
         assert ('assets/wardrobe.png' in names) != lite
         assert 'assets/walk.png' in names
-        assert len([f for f in names if f.endswith('.static.webp')]) == 80
+        required = {'q-mini'}
+        for form in FORMS:
+            required.update((form + '-base', form + '-wave'))
+            for sheet in ('reactions', 'guess', 'daily'):
+                required.update(f'{form}-{sheet}-{i}' for i in range(8))
+        for stem in required:
+            assert f'assets/{stem}.static.webp' in names, stem
         if not lite:
             assert z.read('assets/wardrobe.png') == (ROOT / 'wardrobe.png').read_bytes()
         count = frames = 0

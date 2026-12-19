@@ -11,7 +11,9 @@ $mode=if($Lite){'lite'}else{'full'}
 $assets="$PSScriptRoot/build/$mode-payload"
 $stills="$PSScriptRoot/build/stills"
 New-Item -ItemType Directory -Force $assets,$stills | Out-Null
-foreach($img in Get-ChildItem "$PSScriptRoot/build/assets/*.png"){
+$legacy=Join-Path $assets 'walk.static.webp'
+if(Test-Path -LiteralPath $legacy){Remove-Item -LiteralPath $legacy}
+foreach($img in Get-ChildItem "$PSScriptRoot/build/assets/*.png" -Exclude 'walk.png'){
     $still=Join-Path $stills ($img.BaseName+'.static.webp')
     if(!(Test-Path $still) -or (Get-Item $still).LastWriteTime -lt $img.LastWriteTime){
         & ffmpeg.exe -nostdin -loglevel error -y -i $img.FullName -frames:v 1 -c:v libwebp -quality 92 $still
