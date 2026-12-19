@@ -7,6 +7,12 @@ $platform=Join-Path $env:ANDROID_HOME 'platforms/android-35/android.jar'
 if(!$env:JAVA_HOME -or !(Test-Path $platform)){throw 'Set JAVA_HOME and ANDROID_HOME for JDK 21 and Android 35.'}
 $env:Path="$env:JAVA_HOME\bin;$env:Path"
 if(!$SkipMedia){& "$PSScriptRoot/media.ps1"}
+foreach($form in 'q','full','desk'){
+    foreach($action in 'heart','cat'){
+        $name="$form-$action.webp"
+        Copy-Item -LiteralPath "$PSScriptRoot/movies/$name" -Destination "$PSScriptRoot/build/assets/$name" -Force
+    }
+}
 function Invoke-BuildTool([string]$file,[string[]]$options) {
     & $file @options
     if($LASTEXITCODE -ne 0){throw "Build step failed: $file"}

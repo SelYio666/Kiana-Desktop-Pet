@@ -1,10 +1,17 @@
-# 琪亚娜桌宠 · Android 预览版 0.1.0
+# 琪亚娜桌宠 · Android 预览版 0.2.0
 
-[下载安卓 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v0.1.0/Kiana-Pet-Android.apk) · [预览版说明与校验值](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/tag/android-v0.1.0)
+[下载安卓 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v0.2.0/Kiana-Pet-Android.apk) · [预览版说明与校验值](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/tag/android-v0.2.0)
 
 面向 Android 9 及以上，已在 Android 15 模拟器测试。无需账号或网络连接。桌宠使用原生 Java 和 Android 系统组件，沿用 Windows 版角色素材。项目为非官方同人作品。
 
-<img src="docs/home.png" width="260" alt="应用内互动界面"> <img src="docs/overlay.png" width="260" alt="悬浮桌宠"> <img src="docs/menu.png" width="260" alt="长按打开快捷菜单">
+<img src="docs/home.png" width="235" alt="应用内互动界面"> <img src="docs/cat.png" width="235" alt="抱橘猫"> <img src="docs/journal.png" width="235" alt="相伴手记">
+
+## 新动作和手记
+
+- 0.1.0 用户直接覆盖安装即可。三种形态都能在「互动」里比心，在「日常」里抱橘猫。也可以长按悬浮角色，从菜单直接点播。
+- 打开「手记」可击掌、送比心或查看心情。主动互动每 20 秒最多获得 1 点好感度，冷却中仍会回应。自动日常不加分，心情在 45 秒后恢复自在。
+- 好感度达到 5、15、30、60 点时依次解锁挥手时的专属问候、双倍爱心、紫晶星光和混合特效。关闭手记里的记录开关会保留当前进度。
+- 在「设置」里可以分别关闭比心和抱猫的连续动画、爱心与星光特效。关闭连续动画后使用两帧姿势图。
 
 ## 使用
 
@@ -23,7 +30,9 @@
 | 轻点头像 | 恢复原大小 |
 | 日常动作中点身体 | 展示星图、递杯子、跟着节拍眨眼或蹭猫 |
 
-应用内「设置」可调悬浮大小、透明度，开关动态待机和随机日常。位置、形态和显示设置保存在手机本地。手机端暂未移植 Windows 的相伴手记、好感度、甩出反弹和休息计时，两个平台不共享存档。
+<img src="docs/overlay.png" width="235" alt="悬浮比心"> <img src="docs/menu.png" width="235" alt="长按打开快捷菜单">
+
+应用内「设置」可调悬浮大小、透明度，开关动态待机和随机日常。位置、形态、显示设置和手记保存在手机本地，应用内和悬浮窗共用。手机端暂未移植 Windows 的甩出反弹和休息计时，两个平台不共享存档。
 
 ## 权限
 
@@ -37,7 +46,7 @@
 powershell.exe -NoProfile -File android/build.ps1
 ```
 
-脚本从仓库的 `assets/` 拆分透明图集，将 12 个 WebM 动作转成带透明通道的动画 WebP。然后使用 AAPT2、javac、D8、zipalign 和 apksigner 打包，输出 `android/dist/Kiana-Pet-Android.apk`。仅改 Java 代码时可加 `-SkipMedia`。脚本默认生成仅供本地测试的证书。正式签名请配置 `PET_STORE` 为专用密钥库的绝对路径，`PET_STORE_PASSWORD` 为密码。密钥不要提交到仓库。自行签名的 APK 无法直接覆盖安装使用另一证书签名的版本。
+脚本从仓库的 `assets/` 拆分透明图集，将 12 个 WebM 动作转成透明动画 WebP，并复制 `android/movies/` 里的 6 段比心和抱猫动画。构建无需调用生成模型。然后使用 AAPT2、javac、D8、zipalign 和 apksigner 打包，输出 `android/dist/Kiana-Pet-Android.apk`。仅改 Java 代码时可加 `-SkipMedia`。脚本默认生成仅供本地测试的证书。正式签名请配置 `PET_STORE` 为专用密钥库的绝对路径，`PET_STORE_PASSWORD` 为密码。密钥不要提交到仓库。自行签名的 APK 无法直接覆盖安装使用另一证书签名的版本。
 
 ## 验证
 

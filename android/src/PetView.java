@@ -38,6 +38,7 @@ final class PetView extends ImageView {
     }
     final Host host;
     final SharedPreferences prefs;
+    final Bond bond;
     private final Random random=new Random();
     int form,day=-1;
     boolean asleep,compact;
@@ -56,15 +57,16 @@ final class PetView extends ImageView {
         if(!prefs.getBoolean("auto",true) || !isShown() || compact || asleep)return;
         int choice=random.nextInt(4);
         if(choice==lastDay)choice=(choice+1)%4;
-        daily(choice);
+        startDay(choice);
     }
     private String secondName;
     private final Runnable second=()->show(secondName);
-    private final Runnable afterMeal=()->react(0);
+    private final Runnable afterMeal=()->reaction(0,false);
     PetView(Context context,Host h,boolean overlay){
         super(context);
         host=h;floating=overlay;
         prefs=context.getSharedPreferences("pet",0);
+        bond=new Bond(prefs);
         form=prefs.getInt("form",0);
         setContentDescription("琪亚娜，单击互动，双击换形态，长按打开菜单");
         setScaleType(ScaleType.FIT_CENTER);
@@ -83,6 +85,7 @@ final class PetView extends ImageView {
         });
     }
     private void cancel(){
+        effectStart=-1;
         removeCallbacks(idleTask);removeCallbacks(phaseTask);removeCallbacks(autoTask);
         removeCallbacks(second);removeCallbacks(afterMeal);day=-1;
     }
@@ -100,23 +103,31 @@ final class PetView extends ImageView {
         Drawable d=getDrawable();
         if(d instanceof AnimatedImageDrawable)((AnimatedImageDrawable)d).stop();
     }
+    private boolean movie(String pose,boolean loop){
+        String key=TYPES[form]+"-"+pose;
+        Drawable current=getDrawable();
+        if(key.equals(shown) && current instanceof AnimatedImageDrawable){
+            AnimatedImageDrawable running=(AnimatedImageDrawable)current;
+            if(!loop)running.stop();
+            if(!running.isRunning())running.start();
+            return true;
+        }
+        try{
+            Drawable d=ImageDecoder.decodeDrawable(ImageDecoder.createSource(getResources().getAssets(),key+".webp"));
+            if(!(d instanceof AnimatedImageDrawable))return false;
+            AnimatedImageDrawable clip=(AnimatedImageDrawable)d;
+            clip.setRepeatCount(loop?AnimatedImageDrawable.REPEAT_INFINITE:0);
+            stopMovie();shown=key;setImageDrawable(clip);clip.start();return true;
+        }catch(IOException | RuntimeException ex){return false;}
+    }
     private void show(String pose){
+        if(pose.equals("idle") || pose.equals("sleep") || pose.equals("lift") || pose.equals("pat")){
+            if(movie(pose,!pose.equals("pat")))return;
+            pose="base";
+        }
         String key=TYPES[form]+"-"+pose;
         if(key.equals(shown))return;
-        stopMovie();shown=key;
-        if(pose.equals("idle") || pose.equals("sleep") || pose.equals("lift") || pose.equals("pat")){
-            try{
-                Drawable d=ImageDecoder.decodeDrawable(ImageDecoder.createSource(getResources().getAssets(),key+".webp"));
-                setImageDrawable(d);
-                if(d instanceof AnimatedImageDrawable){
-                    AnimatedImageDrawable movie=(AnimatedImageDrawable)d;
-                    movie.setRepeatCount(pose.equals("pat")?0:AnimatedImageDrawable.REPEAT_INFINITE);
-                    movie.start();
-                }
-                return;
-            }catch(IOException | RuntimeException ex){key=TYPES[form]+"-base";}
-        }
-        setImageBitmap(picture(getContext(),key));
+        stopMovie();shown=key;setImageBitmap(picture(getContext(),key));
     }
     void changeForm(int value){
         form=value;lastHit=-1;poutTime=-10000;
@@ -141,28 +152,49 @@ final class PetView extends ImageView {
     void action(String pose,long duration){
         cancel();asleep=false;show(pose);postDelayed(idleTask,duration);host.changed();
     }
-    void react(int i){
+    void react(int i){reaction(i,true);}
+    private void reaction(int i,boolean manual){
         boolean peace=i==3 && SystemClock.uptimeMillis()-poutTime<=8000;
         poutTime=i==2?SystemClock.uptimeMillis():-10000;
-        action("reactions-"+i,3000);
-        secondName="reactions-"+(4+i);postDelayed(second,550);
+        streak=0;cancel();asleep=false;
+        if(i==0 && moviesEnabled() && movie("heart",false)){
+            postDelayed(idleTask,4400);
+        }else{
+            show("reactions-"+i);
+            secondName="reactions-"+(4+i);postDelayed(second,550);postDelayed(idleTask,3000);
+        }
         if(peace)postDelayed(afterMeal,2500);
-        host.say(new String[]{"舰长，接好啦！","不许偷看……","哼，快来哄哄我！","好吃！再来一个！"}[i]);
+        if(manual)respond(new String[]{"甜蜜","害羞","小生气","满足"}[i],
+            new String[]{"舰长，接好啦！","不许偷看……","哼，快来哄哄我！","好吃！再来一个！"}[i],i==0 || i==1);
+        else{spark(true);host.say("好啦，不生气啦！");}
     }
+    private boolean moviesEnabled(){return prefs.getBoolean("movies",true);}
     void hand(int move,int result){
         action("guess-"+(1+move),3200);
         secondName="guess-"+result;postDelayed(second,1150);
+        bond.contact(result==4?"兴奋":result==5?"委屈":result==6?"惊讶":"开心");
+        host.changed();
     }
     void daily(int i){
+        startDay(i);
+        respond(i==3?"甜蜜":i==2?"兴奋":"开心",
+            new String[]{"一起找找月亮吧。","来杯热可可？","这首歌你也听听！","嘘，它要睡着啦。"}[i],i==3);
+    }
+    private void startDay(int i){
         cancel();asleep=false;lastDay=day=i;phase=0;
-        show("daily-"+i);host.changed();
-        postDelayed(phaseTask,2400);postDelayed(idleTask,12000);
+        if(!(i==3 && moviesEnabled() && movie("cat",true))){
+            show("daily-"+i);postDelayed(phaseTask,2400);
+        }
+        host.changed();postDelayed(idleTask,12000);
     }
     void answer(){
         if(day<0)return;
         removeCallbacks(phaseTask);removeCallbacks(idleTask);
-        phase=1;show("daily-"+(day+4));host.say(ANSWERS[day]);
-        postDelayed(phaseTask,2600);postDelayed(idleTask,8500);
+        if(!shown.endsWith("-cat")){
+            phase=1;show("daily-"+(day+4));postDelayed(phaseTask,2600);
+        }
+        respond(day==3?"甜蜜":day==2?"兴奋":"开心",ANSWERS[day],day==3);
+        postDelayed(idleTask,8500);
     }
     private void advanceDay(){
         if(day<0)return;
@@ -177,7 +209,60 @@ final class PetView extends ImageView {
         lastHit=kind;lastTap=t;
         if(streak>=3){react(head?1:2);streak=0;return;}
         action(head?"pat":"wave",head?4400:1800);
-        host.say(head?"嘿嘿，再摸一下？":"舰长，今天也一起加油吧！");
+        String line=head?"嘿嘿，再摸一下？":"舰长，今天也一起加油吧！";
+        if(bond.enabled() && bond.level()>=1 && !head)line="嘿，我们可是最佳搭档！";
+        respond("开心",line,head);
+    }
+    void highFive(){
+        action("guess-3",2000);respond("兴奋","击掌！说好了，一起加油！",false);
+    }
+    private void respond(String mood,String words,boolean hearts){
+        boolean promoted=bond.contact(mood);
+        host.changed();
+        host.say(promoted?"Lv. "+(bond.level()+1)+" · "+Bond.TITLES[bond.level()]:words);
+        if(!mood.equals("小生气"))spark(hearts);
+    }
+    private final Paint effect=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path=new Path();
+    private long effectStart=-1;
+    private boolean pink;
+    private int tier;
+    private void spark(boolean hearts){
+        if(!prefs.getBoolean("effects",true))return;
+        tier=bond.enabled()?bond.level():0;pink=hearts;
+        effectStart=SystemClock.uptimeMillis();invalidate();
+    }
+    protected void onDraw(Canvas canvas){
+        super.onDraw(canvas);
+        if(effectStart<0)return;
+        float t=(SystemClock.uptimeMillis()-effectStart)/1000f;
+        if(t>=1.65f){effectStart=-1;return;}
+        int count=(pink && tier>=2) || (!pink && tier>=3)?8:4;
+        float w=getWidth(),h=getHeight(),u=Math.min(w,h);
+        for(int i=0;i<count;i++){
+            float p=(t-i*.64f/count);
+            if(p<0 || p>1)continue;
+            float x=w*.5f+(i%2==0?-1:1)*u*((form==1?.23f:.34f)+.054f*(float)Math.sin(5*p+i));
+            float y=h*(form==1?.34f:.52f)-p*h*.32f;
+            float r=u*.044f*(float)Math.sin(3.14159*p);
+            boolean heart=tier==4?i%2==0:pink;
+            path.rewind();
+            if(heart){
+                path.moveTo(x,y+r);path.cubicTo(x-2*r,y-r*.33f,x-r*.65f,y-1.47f,x,y-r*.33f);
+                path.cubicTo(x+r*.65f,y-1.47f,x+2*r,y-r*.33f,x,y+r);
+            }else{
+                for(int k=0;k<8;k++){
+                    float a=k*.7854f+p*.35f,len=k%2==0?r:r*.26f;
+                    float xx=x+len*(float)Math.cos(a),yy=y+len*(float)Math.sin(a);
+                    if(k==0)path.moveTo(xx,yy);else path.lineTo(xx,yy);
+                }
+            }
+            path.close();
+            effect.setStyle(Paint.Style.FILL);effect.setColor(heart?0xfff077ac:tier>=3?0xffa16aea:0xffffcf63);
+            canvas.drawPath(path,effect);effect.setStyle(Paint.Style.STROKE);effect.setStrokeWidth(r*.16f);
+            effect.setColor(Color.WHITE);canvas.drawPath(path,effect);
+        }
+        postInvalidateDelayed(33);
     }
     public boolean performClick(){super.performClick();tap(false);return true;}
     public boolean onTouchEvent(MotionEvent e){

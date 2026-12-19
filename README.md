@@ -2,7 +2,7 @@
 
 住在 Windows 桌面和安卓手机上的琪亚娜。点一下头顶，她会眯眼微笑。桌面版支持任务栏互动，安卓预览版可以悬浮在其他应用上方。
 
-**[下载安卓 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v0.1.0/Kiana-Pet-Android.apk)** · [安卓悬浮设置、手势与构建说明](android/README.md)
+**[下载安卓 APK](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/download/android-v0.2.0/Kiana-Pet-Android.apk)** · [安卓悬浮设置、手势与构建说明](android/README.md)
 
 **[下载 Windows 版](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/latest/download/Kiana-Desktop-Pet.exe)** · [版本记录与校验文件](https://github.com/SelYio666/Kiana-Desktop-Pet/releases/latest) · [构建与动画说明](docs/BUILD.md)
 
@@ -10,11 +10,13 @@
 
 三种形态各有待机、摸头、拎起和睡眠动画。程序使用 C# 和 Windows Forms 编写，动画随程序一起发布。运行时静音、离线，无需账号或 API Key。
 
-## 安卓预览版
+## 安卓预览版 0.2.0
+
+Q 版、全身和半身各有一段比心和抱橘猫动画。打开「手记」和她击掌，查看心情、好感度和下一级奖励。所有动画随 APK 离线提供，0.1.0 用户可以直接覆盖安装。
 
 安装 APK，点「开启悬浮陪伴」，在系统设置中允许「琪亚娜桌宠」显示在其他应用上层。返回应用后再回到手机桌面。拖动挪位置，双击换形态，长按打开快捷菜单。只在应用内玩无需悬浮权限。
 
-<img src="android/docs/home.png" width="240" alt="安卓互动界面"> <img src="android/docs/overlay.png" width="240" alt="安卓桌面悬浮效果">
+<img src="android/docs/cat.png" width="235" alt="半身抱橘猫"> <img src="android/docs/journal.png" width="235" alt="安卓相伴手记"> <img src="android/docs/overlay.png" width="235" alt="桌面悬浮比心">
 
 ## Windows 版开始使用
 

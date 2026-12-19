@@ -18,7 +18,9 @@ public final class Home extends Activity implements PetView.Host {
     private SharedPreferences prefs;
     private PetView pet;
     private TextView launch,note,gameScore,gameLine;
-    private final TextView[] forms=new TextView[3],tabs=new TextView[4];
+    private final TextView[] forms=new TextView[3],tabs=new TextView[5];
+    private TextView title,mood,progress,reward;
+    private ProgressBar meter;
     private LinearLayout content;
     private int tab=-1,player,kiana;
     private final Random random=new Random();
@@ -104,10 +106,14 @@ public final class Home extends Activity implements PetView.Host {
         launch=label("",16,Color.WHITE,true);launch.setOnClickListener(v->toggle());
         line(panel,launch,54,13);
         LinearLayout nav=stack(true);line(panel,nav,46,15);
-        String[] sections={"互动","日常","猜拳","设置"};
+        String[] sections={"互动","日常","猜拳","手记","设置"};
         for(int i=0;i<tabs.length;i++){
             int j=i;tabs[i]=label(sections[i],15,MUTED,true);
-            tabs[i].setOnClickListener(v->select(j));cell(nav,tabs[i],3);
+            tabs[i].setOnClickListener(v->{
+                select(j);
+                if(j!=4 && getResources().getConfiguration().screenHeightDp>=740)scroll.scrollTo(0,0);
+            });
+            cell(nav,tabs[i],3);
         }
         content=stack(false);line(panel,content,-2,8);
         setContentView(scroll);select(saved==null?0:saved.getInt("tab"));changed();refresh();
@@ -117,6 +123,7 @@ public final class Home extends Activity implements PetView.Host {
         b.putInt("tab",tab);b.putBoolean("needGrant",needGrant);
     }
     public void changed(){
+        updateJournal();
         for(int i=0;i<3;i++){
             boolean on=i==pet.form;
             forms[i].setTextColor(on?PURPLE:MUTED);
@@ -143,6 +150,7 @@ public final class Home extends Activity implements PetView.Host {
             .setPositiveButton("知道了",null).show();
     }
     private void select(int index){
+        main.removeCallbacks(tick);
         tab=index;content.removeAllViews();
         for(int i=0;i<tabs.length;i++){
             tabs[i].setBackground(shape(i==tab?0xffe9dfff:0,15));
@@ -163,17 +171,56 @@ public final class Home extends Activity implements PetView.Host {
             score(player==2||kiana==2?"比赛结束，点再来一场":"先赢两回合获胜，平局重来");
             tiles(PetView.HAND,"guess",1);
             shortcuts(new String[]{"再来一场"},i->{player=kiana=0;opponent=random.nextInt(3);score("新一场开始啦！");pet.idle();});
+        }else if(tab==3){
+            journal();
         }else{
             slider("悬浮大小","size",86,220,142," dp");
             slider("不透明度","opacity",35,100,100,"%");
             option("动态待机","motion");option("偶尔做日常动作","auto");
+            option("连续动画 · 比心和抱猫","movies");option("爱心与星光特效","effects");
             shortcuts(new String[]{"重置悬浮位置","手势说明"},i->{
                 if(i==0){prefs.edit().remove("x").remove("y").apply();
                     if(FloatPet.active!=null)FloatPet.active.resetPosition();say("已重置到右下方");}
                 else help();
             });
-            line(content,label("安卓预览版 0.1.0   ·   离线运行   ·   非官方同人",12,MUTED,false),40,10);
+            line(content,label("安卓预览版 0.2.0   ·   离线运行   ·   非官方同人",12,MUTED,false),40,10);
         }
+    }
+    private final Runnable tick=this::updateJournal;
+    private void journal(){
+        LinearLayout card=stack(false);
+        card.setBackground(shape(Color.WHITE,19));
+        card.setPadding(dp(16),dp(9),dp(16),dp(12));line(content,card,-2,0);
+        LinearLayout row=stack(true);line(card,row,34,0);
+        title=label("",16,INK,true);title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);cell(row,title,0);
+        mood=label("",13,PURPLE,true);mood.setBackground(shape(0xfff3edff,16));
+        row.addView(mood,new LinearLayout.LayoutParams(dp(110),dp(30)));
+        progress=label("",13,MUTED,false);progress.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        line(card,progress,26,2);
+        meter=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        meter.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff9662df));
+        meter.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffebe5fa));
+        line(card,meter,12,0);
+        reward=label("",13,PURPLE,false);reward.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        line(card,reward,28,2);
+        shortcuts(new String[]{"和她击掌","送个比心"},i->{if(i==0)pet.highFive();else pet.react(0);});
+        option("记录好感度和心情","bond");
+        updateJournal();
+    }
+    private void updateJournal(){
+        if(tab!=3 || meter==null)return;
+        Bond b=pet.bond;
+        int l=b.level(),points=b.points();
+        boolean max=points==Bond.MAX;
+        int goal=max?Bond.MAX:Bond.MARKS[l+1];
+        title.setText("Lv. "+(l+1)+"   "+Bond.TITLES[l]);
+        mood.setText(!b.enabled()?b.mood():"心情 · "+(pet.asleep?"熟睡":b.mood()));
+        progress.setText("好感度   "+points+" / "+goal+(b.enabled()&&!max?"     每 20 秒最多 +1":""));
+        meter.setMax(goal);meter.setProgress(points);
+        reward.setText(!b.enabled()?"已保留进度，重新开启后继续记录":max?"已解锁全部奖励 · 星光与爱心":
+            "再得 "+(goal-points)+" 点解锁「"+Bond.REWARDS[l+1]+"」");
+        main.removeCallbacks(tick);
+        if(current==this && b.enabled())main.postDelayed(tick,1000);
     }
     private void score(String line){
         gameScore.setText("你   "+player+"    :    "+kiana+"   琪亚娜");gameLine.setText(line);
@@ -228,7 +275,10 @@ public final class Home extends Activity implements PetView.Host {
     private void option(String name,String key){
         Switch s=new Switch(this);s.setText(name);s.setTextSize(15);s.setTextColor(INK);
         s.setChecked(prefs.getBoolean(key,true));
-        s.setOnCheckedChangeListener((b,on)->{prefs.edit().putBoolean(key,on).apply();pet.idle();});
+        s.setOnCheckedChangeListener((b,on)->{
+            prefs.edit().putBoolean(key,on).apply();
+            if(key.equals("bond"))updateJournal();else pet.idle();
+        });
         line(content,s,48,0);
     }
     private void toggle(){
@@ -278,7 +328,7 @@ public final class Home extends Activity implements PetView.Host {
     protected void onStart(){
         super.onStart();current=this;FloatPet.homeVisible=true;
         if(FloatPet.active!=null)FloatPet.active.sync();
-        pet.activate();refresh();
+        pet.activate();refresh();updateJournal();
     }
     protected void onResume(){
         super.onResume();
@@ -295,6 +345,7 @@ public final class Home extends Activity implements PetView.Host {
             current=null;FloatPet.homeVisible=false;
             if(FloatPet.active!=null)FloatPet.active.sync();
         }
+        main.removeCallbacks(tick);
         pet.deactivate();super.onStop();
     }
     protected void onDestroy(){main.removeCallbacksAndMessages(null);super.onDestroy();}
